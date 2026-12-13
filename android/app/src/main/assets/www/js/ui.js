@@ -126,24 +126,36 @@
 
     ui.scale = 1;
 
-    // On a TV (Android app) the window only "changes size" when the on-screen keyboard opens: measured once.
     var onTv = !!(U.native && U.native.available);
-    var fitted = false;
+    var fitWidth = 0;
     var fitHeight = 1080;
+    var fitTop = 0;           // empty band above the interface, in window pixels (screens that are not 16:9)
 
+    function typing() {
+        var a = document.activeElement;
+        return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
+    }
+
+    /**
+     * Scales the 1920×1080 interface to the window and centres it (tablets are 16:10, phones 20:9: the spare
+     * space is split on both sides). It is measured again whenever the window changes size (the window settling
+     * in landscape after start, the system bars hiding, split screen on a tablet), except when the on-screen
+     * keyboard makes it shorter: the interface must not shrink to fit the space above it.
+     */
     ui.fit = function () {
         var root = document.getElementById('root');
-        // On the TV the window only "changes size" when the on-screen keyboard opens, and the interface must not
-        // shrink to fit the space above it: the size is measured once, from the screen.
-        if (onTv && fitted) return;
-        fitted = true;
         var w = window.innerWidth || document.documentElement.clientWidth;
         var ht = window.innerHeight || document.documentElement.clientHeight;
+        if (!w || !ht) return;
+        if (onTv && fitWidth && w === fitWidth && ht < fitHeight && typing()) return;
+        fitWidth = w;
+        fitHeight = ht;
         var s = Math.min(w / 1920, ht / 1080);
         if (!isFinite(s) || s <= 0 || Math.abs(s - 1) < 0.01) s = 1;
         ui.scale = s;
-        fitHeight = ht;
-        root.style.transform = s === 1 ? '' : 'scale(' + s + ')';
+        var x = Math.max(0, Math.round((w - 1920 * s) / 2));
+        fitTop = Math.max(0, Math.round((ht - 1080 * s) / 2));
+        root.style.transform = (x || fitTop ? 'translate(' + x + 'px,' + fitTop + 'px) ' : '') + (s === 1 ? '' : 'scale(' + s + ')');
     };
 
     // ----- Focus -----
@@ -652,7 +664,8 @@
     if (U.native && U.native.available) {
         U.native.on('ime', function (e) {
             var fraction = e && e.fraction > 0 ? e.fraction : 0;
-            keyboardCovers = fraction * fitHeight / ui.scale;
+            // The keyboard is measured from the bottom of the window; the interface ends fitTop above it.
+            keyboardCovers = fraction > 0 ? Math.max(0, fraction * fitHeight - fitTop) / ui.scale : 0;
             liftAboveKeyboard();
         });
         document.addEventListener('focusin', function () { setTimeout(liftAboveKeyboard, 0); });

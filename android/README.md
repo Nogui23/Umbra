@@ -2,7 +2,7 @@
 
 **Español** · [English](#english)
 
-La versión de Umbra para la tele: las mismas funciones que Umbra 1.2.0 para Windows, pensada para manejarse con el mando. Funciona en **Amazon Fire TV** (Stick, Stick 4K, Cube…) y en cualquier Android TV con Android 5.1 o posterior y procesador ARM.
+La versión de Umbra para la tele: las mismas funciones que Umbra 1.2.1 para Windows, pensada para manejarse con el mando. Funciona en **Amazon Fire TV** (Stick, Stick 4K, Cube…) y en cualquier Android TV con Android 5.1 o posterior y procesador ARM.
 
 - Cuentas **Xtream Codes**, **listas M3U**, **Jellyfin / Emby**, **Plex** y **carpetas** (del dispositivo, de un USB o de un NAS con `smb://`).
 - Directo con guía de programación y catch-up, películas, series, búsqueda, favoritos y «Seguir viendo».
@@ -16,7 +16,7 @@ La versión de Umbra para la tele: las mismas funciones que Umbra 1.2.0 para Win
 
 ## Instalar en un Fire TV
 
-El archivo que se instala es `Umbra-1.2.0-release.apk`. Hay dos formas de hacerlo.
+El archivo que se instala es `Umbra-1.2.1-release.apk`. Hay dos formas de hacerlo.
 
 ### 1. Activa las opciones de desarrollador (una sola vez)
 
@@ -46,7 +46,7 @@ El archivo que se instala es `Umbra-1.2.0-release.apk`. Hay dos formas de hacerl
 4. Instala (o actualiza, sin perder los datos):
 
    ```powershell
-   adb install -r Umbra-1.2.0-release.apk
+   adb install -r Umbra-1.2.1-release.apk
    ```
 
 Umbra aparece en **Aplicaciones**. Para tenerla a mano, mantén pulsado el botón de opciones (☰) sobre ella y elige **Mover** o **Añadir a favoritos**.
@@ -133,15 +133,15 @@ Una actividad nativa en Kotlin con dos capas: abajo, el vídeo de **LibVLC**; en
 
 # English
 
-The TV version of Umbra: the same features as Umbra 1.2.0 for Windows, made for a remote control. It runs on **Amazon Fire TV** devices and on any Android TV with Android 5.1 or later and an ARM processor.
+The TV version of Umbra: the same features as Umbra 1.2.1 for Windows, made for a remote control. It runs on **Amazon Fire TV** devices and on any Android TV with Android 5.1 or later and an ARM processor.
 
 > Umbra is only a player. It does not provide any channels or content.
 
 ## Installing on a Fire TV
 
 1. **Developer options**: go to *Settings → My Fire TV → About* and press **OK** seven times on the device name, then open *My Fire TV → Developer options*.
-2. **With Downloader**: install *Downloader* from the Amazon store and turn it on under *Developer options → Install unknown apps*. Then enter a direct link to `Umbra-1.2.0-release.apk`, for example a GitHub release asset.
-3. **Or with ADB**: turn on *ADB debugging*, find the IP under *About → Network*, then run `adb connect <ip>:5555` and `adb install -r Umbra-1.2.0-release.apk`.
+2. **With Downloader**: install *Downloader* from the Amazon store and turn it on under *Developer options → Install unknown apps*. Then enter a direct link to `Umbra-1.2.1-release.apk`, for example a GitHub release asset.
+3. **Or with ADB**: turn on *ADB debugging*, find the IP under *About → Network*, then run `adb connect <ip>:5555` and `adb install -r Umbra-1.2.1-release.apk`.
 
 Updates are checked daily from GitHub releases (*Settings → Updates*) and installed when you accept; the `.apk` is checked against the size and SHA-256 GitHub gives. On Android 12+ it installs by itself (then a notification offers to reopen Umbra); on Fire TV and Android 11 or older the system "Install?" screen asks once. Each release needs the signed release `.apk` attached. The first time, Android asks you to allow Umbra to install apps.
 

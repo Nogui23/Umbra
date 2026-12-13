@@ -11,6 +11,12 @@ El número está en [Directory.Build.props](Directory.Build.props) y aparece en 
 
 _Nada todavía._
 
+## [1.2.1] - 2026-12-13
+
+### Corregido
+
+- **Android en tablets y móviles**: la interfaz ya no se sale de la pantalla ni corta contenido por los bordes. Se ajusta de nuevo cada vez que cambia el tamaño de la ventana (al girar a horizontal, al ocultarse las barras del sistema, con la cámara frontal o en pantalla dividida) y queda centrada en pantallas que no son 16:9.
+
 ## [1.2.0] - 2026-12-12
 
 ### Nuevo
@@ -92,7 +98,8 @@ Primera versión.
 - Búsqueda global, control parental con PIN, estado de la cuenta y ajustes.
 - Reproductor VLC integrado en la ventana, interfaz adaptable, en español e inglés.
 
-[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.2.0...HEAD
+[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/Nogui23/Umbra/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Nogui23/Umbra/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Nogui23/Umbra/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nogui23/Umbra/releases/tag/v1.0.0

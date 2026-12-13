@@ -1,6 +1,6 @@
 ; Instalador sencillo de Umbra (Inno Setup 6). Se compila con installer\build.ps1
 #ifndef AppVersion
-  #define AppVersion "1.2.0"
+  #define AppVersion "1.2.1"
 #endif
 
 [Setup]
