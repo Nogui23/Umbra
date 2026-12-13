@@ -20,10 +20,11 @@ public partial class App : Application
         LibVLCSharp.Shared.Core.Initialize();
         AppState.I.Load(loadAccounts: !Quiet);
         L.Set(e.Args.Contains("--en") ? L.EnglishCode : e.Args.Contains("--es") ? L.Spanish : AppState.I.Settings.Language);
+        PlayerView.Warmup();
 
         var window = new MainWindow(fullscreen: !Quiet && AppState.I.Settings.StartFullscreen);
         MainWindow = window;
-        if (Quiet)
+        if (Quiet && e.Args[0] != "--selftest-play") // that one is to try the player by hand, in a normal window
         {
             var (width, height) = SelfTest.SizeFrom(e.Args);
             window.ShowActivated = false;

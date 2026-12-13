@@ -9,7 +9,17 @@ El número está en [Directory.Build.props](Directory.Build.props) y aparece en 
 
 ## [Sin publicar]
 
+_Nada todavía._
+
+## [1.2.0] - 2026-12-12
+
 ### Nuevo
+
+- **Umbra para Fire TV y Android TV** (`Umbra-<versión>-release.apk`), con las mismas funciones que la versión de Windows y pensada para el mando: Xtream, M3U, Jellyfin, Plex y carpetas o NAS; perfiles; descargas; y biblioteca y copia de seguridad compatibles con Windows. Cómo instalarla y compilarla: [android/README.md](android/README.md).
+- **Actualizaciones automáticas**: una vez al día se consulta a GitHub la última versión publicada (se puede desactivar). Cuando hay una nueva, Umbra pregunta si quieres actualizar y, si aceptas, la descarga, comprueba que ha llegado entera (tamaño y SHA-256) y la instala. En Windows lo hace sin ventanas y se vuelve a abrir sola (solo en copias instaladas con el instalador; las compiladas desde el código abren la página de la versión). En Android 12 o posterior se instala sin más pantallas y un aviso permite volver a abrirla. En Fire TV, Android pide confirmar una vez.
+- **Brillo en el reproductor**, pensado para ver de noche: un control junto al volumen (40 % a 100 %) y las teclas **B** / **Mayús+B**. Oscurece la imagen con una capa negra, sin alterar los colores.
+- **Formato de imagen «Ajustar a la pantalla»**: el vídeo llena la ventana y se adapta si cambia de tamaño. Se elige con la tecla **A**; los vídeos empiezan en «Automático», con su forma original.
+- **Los vídeos tardan menos en abrirse**: el reproductor se prepara al arrancar la app en vez de al pulsar reproducir.
 
 - **Perfiles**, comunes a todas las listas y a la Biblioteca: cada persona tiene sus favoritos, su progreso, su «Seguir viendo» y su audio y subtítulos preferidos, sin mezclarse con los demás.
   - Con más de un perfil, la app empieza con «¿Quién está viendo?».
@@ -19,13 +29,20 @@ El número está en [Directory.Build.props](Directory.Build.props) y aparece en 
   - Lo que había antes pasa al primer perfil, «Principal», sin perder nada. La copia de seguridad guarda todos los perfiles con sus fotos.
 
 - **Audio y subtítulos preferidos**: el reproductor recuerda el idioma de audio y de subtítulos (o subtítulos desactivados) que eliges y lo aplica solo en los siguientes vídeos. Se ve y se olvida en Ajustes → Reproducción.
+- **Subtítulos forzados**: con los subtítulos desactivados (o sin ellos en tu idioma), si el vídeo trae una pista forzada del idioma del audio («Forzados», «Forced»…), se activa sola y muestra solo las frases en otro idioma: un cartel, un personaje que habla otra lengua. En la versión de Samsung depende de que la tele dé el nombre de la pista.
 - **Series en «Seguir viendo»**: aparecen junto a las películas con el episodio por el que vas («T2 E5»); al acabar un episodio pasa al siguiente y la serie sale al terminar el último. Lo más reciente va primero.
 - **Cambiar de canal escribiendo el número** en directo (teclado o teclado numérico): salta tras una pausa corta o con Intro, también a canales de otra categoría.
 - **Velocidad de reproducción** de 0,5× a 2× en películas y series; se mantiene en los siguientes vídeos mientras el reproductor sigue abierto.
 - **Temporizador de apagado**: 15 a 120 minutos o «al terminar este episodio»; baja el volumen poco a poco y pausa (en directo, detiene el canal para liberar la conexión).
-- **Aviso de versiones nuevas**: una vez al día se consulta a GitHub la última versión publicada (se puede desactivar). Ajustes → Actualizaciones muestra la versión y abre su página; no descarga ni instala nada.
 - **Copia de seguridad** de favoritos, progreso, «Seguir viendo» y ajustes (Ajustes → Avanzado). Sin contraseñas, tokens, enlaces de listas ni el PIN; al importarla se une con lo que ya hay.
 - **Aviso de Windows** cuando termina una descarga con la app minimizada o detrás de otras ventanas (se puede desactivar).
+
+### Corregido
+
+- **Barra de avance**: al soltarla o al saltar ±10/30 s, el vídeo va al punto elegido y la barra se queda ahí mientras carga; antes a veces volvía atrás y el salto no se hacía bien.
+- **Windows**: con la imagen en «Automático», las franjas a los lados o arriba y abajo son siempre negras (a veces salían blancas).
+- **Cuentas de carpeta**: los títulos ya no pierden el paréntesis final («Película (2023)» salía como «Película (2023»).
+- **Android**: Jellyfin, Emby y Plex ven el nombre real del aparato (antes, «Fire TV» en todos), y los textos dicen «este dispositivo» en vez de «el Fire TV».
 
 ### Seguridad
 
@@ -75,6 +92,7 @@ Primera versión.
 - Búsqueda global, control parental con PIN, estado de la cuenta y ajustes.
 - Reproductor VLC integrado en la ventana, interfaz adaptable, en español e inglés.
 
-[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.1.0...HEAD
+[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Nogui23/Umbra/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Nogui23/Umbra/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nogui23/Umbra/releases/tag/v1.0.0

@@ -102,7 +102,9 @@ public partial class SettingsView : UserControl
         if (UpdateNotice.Newer is { } newer)
         {
             UpdateTitle.Text = L.T("Hay una versión nueva: {0}", newer.ToString(3));
-            UpdateNote.Text = L.T("Tienes la {0}. Descárgala desde su página de GitHub.", current);
+            UpdateNote.Text = UpdateNotice.CanInstallItself
+                ? L.T("Tienes la {0}. Se descarga e instala sola; Umbra se vuelve a abrir al terminar.", current)
+                : L.T("Tienes la {0}. Descárgala desde su página de GitHub.", current);
         }
         else if (error is not null)
         {
@@ -119,6 +121,7 @@ public partial class SettingsView : UserControl
                 : L.T("Es la última versión. Comprobado el {0:dd/MM/yyyy HH:mm}.", st.LastUpdateCheckUtc.ToLocalTime());
         }
         UpdatePageButton.Visibility = UpdateNotice.Newer is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePageButton.Content = L.T(UpdateNotice.CanInstallItself ? "Actualizar" : "Ver novedades");
     }
 
     async void CheckUpdates_Click(object sender, RoutedEventArgs e)
@@ -141,7 +144,23 @@ public partial class SettingsView : UserControl
         }
     }
 
-    void UpdatePage_Click(object sender, RoutedEventArgs e) => UpdateNotice.OpenPage();
+    async void UpdatePage_Click(object sender, RoutedEventArgs e)
+    {
+        if (!UpdateNotice.CanInstallItself)
+        {
+            UpdateNotice.OpenPage();
+            return;
+        }
+        UpdatePageButton.IsEnabled = UpdateCheckButton.IsEnabled = false;
+        try
+        {
+            await UpdateNotice.InstallAsync(text => UpdateNote.Text = text);
+        }
+        finally
+        {
+            UpdatePageButton.IsEnabled = UpdateCheckButton.IsEnabled = true;
+        }
+    }
 
     // ----- Backup -----
 
@@ -214,7 +233,7 @@ public partial class SettingsView : UserControl
         var subs = st.PreferredSubtitles switch
         {
             "" => L.T("los que traiga el vídeo"),
-            TrackLanguage.Off => L.T("desactivados"),
+            TrackLanguage.Off => L.T("desactivados (salvo los forzados)"),
             var key => TrackLanguage.DisplayName(key),
         };
         PreferredTracksText.Text = L.T("Audio: {0} · Subtítulos: {1}. Se recuerda lo último que eliges en el reproductor.", audio, subs);

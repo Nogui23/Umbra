@@ -513,7 +513,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            Motion.Fade(PlayerLayer, 1, 190, Attach);
+            // The video surface is created right away so libVLC can start loading while the shell dims.
+            Attach();
+            Motion.Fade(PlayerLayer, 1, 140);
         }
     }
 

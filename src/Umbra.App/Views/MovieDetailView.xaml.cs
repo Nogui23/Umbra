@@ -227,6 +227,7 @@ public partial class MovieDetailView : UserControl, IRefreshable
                 Title = TitleText.Text,
                 Url = S.PlayUrl(ResumeKey, S.Source.GetMovieUrl(_movie)),
                 ResumeKey = ResumeKey,
+                ServerItemId = _movie.Id,
                 StartMs = startMs,
             },
         }, 0);

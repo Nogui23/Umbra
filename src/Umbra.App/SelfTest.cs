@@ -13,6 +13,7 @@ namespace Umbra.App;
 /// Developer smoke test, only active with command-line flags:
 ///   --selftest-xtream &lt;server&gt; &lt;user&gt; &lt;pass&gt; &lt;outDir&gt; [WIDTHxHEIGHT]
 ///   --selftest-m3u &lt;url-or-file&gt; &lt;outDir&gt; [WIDTHxHEIGHT]
+///   --selftest-play &lt;video-file&gt; [WIDTHxHEIGHT]   (only opens the player on the file and leaves it open)
 /// It logs in without saving the account (saved accounts are not even loaded), walks every screen at the given
 /// window size, plays the first channel and movie, and writes screenshots plus report.txt to outDir, then exits.
 /// </summary>
@@ -90,6 +91,13 @@ static class SelfTest
         if (args.Length >= 3 && args[0] == "--selftest-tracks")
         {
             _ = TracksAsync(window, args[1], args[2]);
+            return true;
+        }
+        if (args.Length >= 2 && args[0] == "--selftest-play")
+        {
+            // Only opens the player on a file, and leaves it open to try it by hand.
+            window.ShowLogin();
+            PlayerView.Open(new[] { new PlayItem { Title = Path.GetFileNameWithoutExtension(args[1]), Url = args[1] } }, 0);
             return true;
         }
         if (args.Length >= 3 && args[0] == "--selftest-folder")

@@ -258,6 +258,7 @@ public partial class SeriesDetailView : UserControl, IRefreshable
             Subtitle = e.Title,
             Url = S.PlayUrl(AppState.EpisodeKey(e.Id), S.Source.GetEpisodeUrl(e)),
             ResumeKey = AppState.EpisodeKey(e.Id),
+            ServerItemId = e.Id,
             StartMs = S.ResumeOf(AppState.EpisodeKey(e.Id)),
             IsEpisode = true,
             SeriesKey = AppState.Key(MediaKind.Series, _series.Id),

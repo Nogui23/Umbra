@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1920, user-scalable=no">
+    <title>Umbra</title>
+    <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/media.css">
+</head>
+<body>
+    <!-- Samsung AVPlay draws the video here, behind the interface. -->
+    <object id="av-player" type="application/avplayer"></object>
+
+    <div id="root">
+        <div id="layers"></div>
+        <div id="toast"></div>
+    </div>
+
+    <!-- Samsung TV product APIs (AVPlay, screensaver…). The path is resolved by the TV; it does not exist on a PC. -->
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/platform.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/i18n-media.js"></script>
+    <script src="js/sources.js"></script>
+    <script src="js/sources-media.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/views.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

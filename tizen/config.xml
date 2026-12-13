@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- build.ps1 writes the version of Directory.Build.props into the packaged copy of this file. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://github.com/Nogui23/Umbra" version="1.2.0" viewmodes="maximized">
+    <!-- Lets the app talk to any IPTV server (http and https) without CORS restrictions. -->
+    <access origin="*" subdomains="true"/>
+    <tizen:application id="UmbraIPTV0.Umbra" package="UmbraIPTV0" required_version="2.3"/>
+    <content src="index.html"/>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <icon src="icon.png"/>
+    <name>Umbra</name>
+    <description>IPTV player (Xtream Codes, M3U playlists, Jellyfin / Emby and Plex)</description>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <!-- Media, colour, number and channel keys of the remote. -->
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <!-- Asks whether the panel is UHD, to let AVPlay decode 4K streams. -->
+    <tizen:privilege name="http://developer.samsung.com/privilege/productinfo"/>
+    <tizen:setting screen-orientation="landscape" context-menu="enable" background-support="disable"
+                   encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
