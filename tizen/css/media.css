@@ -1,0 +1,23 @@
+/*
+ * Additions shared with the Android app (its css/android.css), for what the Samsung TV version also has: player
+ * brightness, the new sign-in kinds (Jellyfin / Emby, Plex) and settings reached from the sign-in screen.
+ * Same rules as app.css: laid out for 1920×1080 and written for old browsers (no flex gap).
+ */
+
+/* Darkens the picture: a black layer over the video that AVPlay draws behind the page. */
+.p-dim { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; opacity: 0; pointer-events: none; }
+
+/* ---------- Sign-in and profiles ---------- */
+
+.login .pills .pill { padding-left: 26px; padding-right: 26px; }
+.note.small { font-size: 21px; }
+.login-card { width: 1100px; }
+.login-card .field { margin-bottom: 12px; }
+.login-card.scroll-y { max-height: 1040px; padding: 10px 14px; }
+.field-row { display: flex; align-items: stretch; }
+.field-row .field { flex: 1 1 auto; margin-right: 14px; }
+.field-row .btn { flex: 0 0 auto; align-self: center; margin: 0 0 12px; }
+
+/* ---------- Settings as a screen of its own (from the sign-in screen) ---------- */
+
+.library-page > .view { left: 0; width: 1920px; padding-left: 80px; padding-right: 80px; }

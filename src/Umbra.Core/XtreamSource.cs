@@ -19,6 +19,14 @@ public interface IContentSource
     string? GetCatchupUrl(Channel channel, EpgProgram program);
 }
 
+public enum PlaybackStage { Start, Progress, Stop }
+
+/// <summary>A server that wants to know what the user is watching (shows it as «Reproduciendo ahora» and keeps the progress).</summary>
+public interface IPlaybackReporter
+{
+    Task ReportPlaybackAsync(string itemId, PlaybackStage stage, long positionMs, bool paused, CancellationToken ct);
+}
+
 public static class ContentSources
 {
     public static IContentSource Create(Account account, Settings settings) => account.Type switch

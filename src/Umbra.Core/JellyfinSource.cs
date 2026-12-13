@@ -9,7 +9,7 @@ namespace Umbra.Core;
 /// Movies and series from a Jellyfin or Emby server (both speak the same API). Files are played and downloaded
 /// as they are stored, without asking the server to convert them.
 /// </summary>
-public sealed class JellyfinSource : IContentSource
+public sealed class JellyfinSource : IContentSource, IPlaybackReporter
 {
     const string Fields = "Genres,Overview,DateCreated,MediaSources";
 
@@ -270,6 +270,42 @@ public sealed class JellyfinSource : IContentSource
         // Specials (season 0) go last.
         detail.Seasons.AddRange(seasons.Values.OrderBy(s => s.Number == 0).ThenBy(s => s.Number));
         return detail;
+    }
+
+    /// <summary>
+    /// Tells the server what is playing: /Sessions/Playing when it starts, /Progress while it plays (and on pause or seek)
+    /// and /Stopped when it ends. Errors are logged and ignored; playback must never depend on this.
+    /// </summary>
+    public async Task ReportPlaybackAsync(string itemId, PlaybackStage stage, long positionMs, bool paused, CancellationToken ct)
+    {
+        try
+        {
+            if (_token.Length == 0) await SignInAsync(ct);
+            var path = stage switch
+            {
+                PlaybackStage.Start => "/Sessions/Playing",
+                PlaybackStage.Stop => "/Sessions/Playing/Stopped",
+                _ => "/Sessions/Playing/Progress",
+            };
+            var body = JsonSerializer.Serialize(new
+            {
+                ItemId = itemId,
+                MediaSourceId = itemId,
+                PositionTicks = Math.Max(0, positionMs) * 10_000,
+                IsPaused = paused,
+                IsMuted = false,
+                CanSeek = true,
+                PlayMethod = "DirectPlay",
+            });
+            using var request = Request(HttpMethod.Post, _base + path);
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            using var response = await Http.Client.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode) Log.Info($"Jellyfin {path}: {(int)response.StatusCode}");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Info($"No se pudo avisar al servidor de la reproducción: {ex.Message}");
+        }
     }
 
     public Task<IReadOnlyList<EpgProgram>> GetEpgAsync(Channel channel, CancellationToken ct) =>

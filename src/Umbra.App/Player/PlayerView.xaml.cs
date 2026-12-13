@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -28,6 +29,8 @@ public sealed class PlayItem
     public Channel? Channel { get; init; }
     /// <summary>For an episode: its series ("series:ID"), so «Seguir viendo» can follow the series.</summary>
     public string? SeriesKey { get; init; }
+    /// <summary>Id of the movie or episode on the server, when the server wants to be told what is playing.</summary>
+    public string? ServerItemId { get; init; }
     /// <summary>For an episode: «T2 E5».</summary>
     public string? EpisodeLabel { get; init; }
 }
@@ -45,6 +48,9 @@ public partial class PlayerView : UserControl
     [
         (null, "Automático"), ("16:9", "16:9"), ("4:3", "4:3"), ("21:9", "21:9"), ("fill", "Ajustar a la pantalla"),
     ];
+
+    const int DefaultAspect = 0;    // index of "Automático" in Aspects: the video keeps its own shape
+    const int FillAspect = 4;       // index of "fill" ("Ajustar a la pantalla") in Aspects
 
     static readonly Geometry PlayShape = Geometry.Parse("M0,0 L15,9 L0,18 Z");
     static readonly Geometry PauseShape = Geometry.Parse("M0,0 H5 V18 H0 Z M10,0 H15 V18 H10 Z");
@@ -70,13 +76,45 @@ public partial class PlayerView : UserControl
     Media? _media;
     Window? _overlayWindow;
     bool _videoReady, _pendingPlay, _seeking, _ended, _closing, _disposed, _menuOpen, _channelsOpen, _controlsShown = true;
-    int _retries, _aspect;
+    int _retries;
+    int _aspect = DefaultAspect;    // picture format; "Automático" unless the user changes it
     long _length;
+    // Where the last seek went, until libVLC gets there: a stream takes a while, and until then it still reports the old time.
+    long _seekTarget = -1, _seekMargin;
+    readonly Stopwatch _sinceSeek = new();
+    HwndSource? _videoHookSource;   // window whose messages paint the background of the video black
     Point _lastMouse;
     CancellationTokenSource? _nowCts;
     EpgProgram? _now;
+    readonly DispatcherTimer _reportTimer = new() { Interval = TimeSpan.FromSeconds(10) };
+    string? _reportedId;        // server item that has been announced as playing and not yet as stopped
 
-    static LibVLC Lib => _libVlc ??= new LibVLC("--no-video-title-show", "--no-osd", "--no-snapshot-preview");
+    static float _brightness = 1;   // kept for the next videos while the app is open
+    static readonly object LibLock = new();
+
+    static LibVLC Lib
+    {
+        get
+        {
+            lock (LibLock) return _libVlc ??= new LibVLC("--no-video-title-show", "--no-osd", "--no-snapshot-preview");
+        }
+    }
+
+    /// <summary>
+    /// Creating libVLC scans its plugins and takes a second or more. Doing it in the background while the app starts
+    /// means the first video does not wait for it.
+    /// </summary>
+    public static void Warmup() => Task.Run(() =>
+    {
+        try
+        {
+            _ = Lib;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("No se pudo precargar el reproductor", ex);
+        }
+    });
 
     public static bool IsOpen => _instance is not null;
     internal static PlayerView? Active => _instance;
@@ -130,6 +168,14 @@ public partial class PlayerView : UserControl
         if (view is null) return;
         _instance = null;
         view.SaveProgress();
+        // The app may be closing: give the server a moment to hear that playback stopped.
+        if (view._reportedId is { } reportedId && AppState.I.Source is IPlaybackReporter reporter)
+        {
+            view._reportedId = null;
+            var position = Math.Max(0, view._player.Time);
+            Task.Run(() => reporter.ReportPlaybackAsync(reportedId, PlaybackStage.Stop, position, false, CancellationToken.None))
+                .Wait(TimeSpan.FromSeconds(2));
+        }
         view._closing = true;
         MainWindow.Instance.UnmountPlayer(view, animate: false);
         var player = view._player;
@@ -140,9 +186,15 @@ public partial class PlayerView : UserControl
     PlayerView()
     {
         InitializeComponent();
+        // A click on the bar (not on its thumb) is marked as handled by the slider itself, which moves there first:
+        // without handledEventsToo the player would not know, and the time of the video would put the bar back.
+        Seek.AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(Seek_PreviewMouseLeftButtonDown), handledEventsToo: true);
+        Seek.AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(Seek_PreviewMouseLeftButtonUp), handledEventsToo: true);
         _player = new MediaPlayer(Lib) { EnableHardwareDecoding = S.Settings.HardwareDecoding };
         // libVLC ignores the volume until audio starts, so it is applied again in OnPlaying.
         Volume.Value = Math.Clamp(S.Settings.Volume, 0, 150);
+        Brightness.Value = _brightness;
+        ApplyBrightness();
         SetPlayGlyph(playing: true);
         UpdateFullscreenButton();
         _main.FullscreenChanged += UpdateFullscreenButton;
@@ -165,6 +217,7 @@ public partial class PlayerView : UserControl
         };
         _retryTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _retryTimer.Tick += (_, _) => { _retryTimer.Stop(); PlayCurrent(); };
+        _reportTimer.Tick += (_, _) => ReportPlayback(PlaybackStage.Progress);
         _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         _liveTimer.Tick += (_, _) => UpdateLiveRow();
         _numberTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) };
@@ -173,6 +226,11 @@ public partial class PlayerView : UserControl
         _sleepTimer.Tick += (_, _) => SleepTick();
         // Tracks of a stream keep appearing for a while after it starts.
         _player.ESAdded += (_, _) => Ui(ApplyPreferredTracks);
+        // "Ajustar a la pantalla" depends on the window size, so it follows it.
+        Video.SizeChanged += (_, _) =>
+        {
+            if (_aspect == FillAspect) ApplyAspect();
+        };
 
         // The overlay lives in its own transparent window owned by the main one; find it before it is first shown.
         Video.ApplyTemplate();
@@ -189,6 +247,7 @@ public partial class PlayerView : UserControl
             if (_closing) return;
             Video.MediaPlayer = _player;
             _videoReady = true;
+            HookVideoBackground();
             if (_overlayWindow is null && Window.GetWindow(Overlay) is { } w && w != Application.Current.MainWindow)
             {
                 _overlayWindow = w;
@@ -247,9 +306,11 @@ public partial class PlayerView : UserControl
     {
         if (_items.Count == 0 || _closing) return;
         _retryTimer.Stop();
+        ReportPlayback(PlaybackStage.Stop);   // whatever was playing before is over
         var item = Current;
         _ended = false;
         _length = 0;
+        _seekTarget = -1;
         TitleText.Text = item.Title;
         SubtitleText.Text = item.Subtitle ?? "";
         SubtitleText.Visibility = string.IsNullOrEmpty(SubtitleText.Text) ? Visibility.Collapsed : Visibility.Visible;
@@ -366,10 +427,36 @@ public partial class PlayerView : UserControl
         if (!Current.IsLive && Math.Abs(_player.Rate - _rate) > 0.01f) _player.SetRate(_rate);
         HideStatus();
         _retries = 0;
+        ApplyAspect(); // libVLC starts each video with its own format
         SetPlayGlyph(playing: true);
         ShowCenterBadge(false);
         ShowControls();
         ApplyPreferredTracks();
+        // The first time announces the video; later ones (after a pause) are just progress.
+        ReportPlayback(_reportedId is null ? PlaybackStage.Start : PlaybackStage.Progress, paused: false);
+    }
+
+    /// <summary>Tells the server (Jellyfin/Emby) what is playing, so it shows it and keeps the progress.</summary>
+    void ReportPlayback(PlaybackStage stage, bool? paused = null)
+    {
+        if (S.Source is not IPlaybackReporter reporter || _items.Count == 0) return;
+        var id = _reportedId;
+        if (stage == PlaybackStage.Start)
+        {
+            id = Current.ServerItemId;
+            if (id is null) return;
+            _reportedId = id;
+            _reportTimer.Start();
+        }
+        if (id is null) return;
+        if (stage == PlaybackStage.Stop)
+        {
+            _reportedId = null;
+            _reportTimer.Stop();
+        }
+        var position = _ended ? _length : Math.Max(0, _player.Time);
+        var isPaused = stage != PlaybackStage.Stop && (paused ?? !_player.IsPlaying);
+        _ = Task.Run(() => reporter.ReportPlaybackAsync(id, stage, position, isPaused, CancellationToken.None));
     }
 
     // ----- Preferred tracks -----
@@ -407,21 +494,30 @@ public partial class PlayerView : UserControl
                 if (_player.AudioTrack != match.Id) _player.SetAudioTrack(match.Id);
             }
         }
-        if (!_subsSet && st.PreferredSubtitles.Length > 0)
+        if (!_subsSet)
         {
-            if (st.PreferredSubtitles == TrackLanguage.Off)
+            var preferred = st.PreferredSubtitles;
+            var subs = _player.SpuDescription.Where(t => t.Id >= 0).Select(t => (t.Id, t.Name, Key: KeyOfTrack(TrackType.Text, t.Id, t.Name))).ToList();
+            if (preferred.Length > 0 && preferred != TrackLanguage.Off)
             {
-                // Kept off while the video starts: a stream may switch on a default track a moment later.
-                if (_player.Spu >= 0) _player.SetSpu(-1);
+                // The whole track of that language, not the one with only the lines in another language.
+                var match = subs.Where(t => t.Key == preferred).OrderBy(t => TrackLanguage.IsForced(t.Name)).FirstOrDefault();
+                if (match.Name is not null)
+                {
+                    _subsSet = true;
+                    if (_player.Spu != match.Id) _player.SetSpu(match.Id);
+                    return;
+                }
+            }
+            // Subtitles off, never chosen, or not in this video: the lines in another language are still shown when
+            // the video has a forced track for its audio. Kept while the video starts, as «off» below: a stream may
+            // switch on a default track a moment later (and the whole track may still appear and win above).
+            if (TrackLanguage.PickForced(subs, AudioKey) is { } forced)
+            {
+                if (_player.Spu != forced) _player.SetSpu(forced);
                 return;
             }
-            var subs = _player.SpuDescription.Where(t => t.Id >= 0).ToList();
-            var match = subs.FirstOrDefault(t => KeyOfTrack(TrackType.Text, t.Id, t.Name) == st.PreferredSubtitles);
-            if (match.Name is not null)
-            {
-                _subsSet = true;
-                if (_player.Spu != match.Id) _player.SetSpu(match.Id);
-            }
+            if (preferred == TrackLanguage.Off && _player.Spu >= 0) _player.SetSpu(-1);
         }
     }
 
@@ -587,6 +683,7 @@ public partial class PlayerView : UserControl
     void OnPaused()
     {
         SetPlayGlyph(playing: false);
+        ReportPlayback(PlaybackStage.Progress, paused: true);
         // A message in the middle (the sleep timer's) takes the place of the pause badge.
         ShowCenterBadge(StatusPanel.Visibility != Visibility.Visible);
         ShowControls();
@@ -602,6 +699,12 @@ public partial class PlayerView : UserControl
     {
         if (StatusPanel.Visibility == Visibility.Visible && _player.IsPlaying && RetryButton.Visibility != Visibility.Visible) HideStatus();
         if (Current.IsLive || _seeking) return;
+        if (_seekTarget >= 0)
+        {
+            // Until libVLC reaches the seek, the bar stays where the user left it instead of jumping back.
+            if (Math.Abs(time - _seekTarget) > _seekMargin && _sinceSeek.Elapsed < TimeSpan.FromSeconds(10)) return;
+            _seekTarget = -1;
+        }
         TimeText.Text = FormatTime(time);
         if (_length > 0) Seek.Value = Math.Clamp((double)time / _length, 0, 1);
     }
@@ -616,6 +719,7 @@ public partial class PlayerView : UserControl
         }
         _ended = true;
         SaveProgress();
+        ReportPlayback(PlaybackStage.Stop);
         if (_sleepAtEnd)
         {
             SetSleep(null, atEnd: false);
@@ -735,7 +839,7 @@ public partial class PlayerView : UserControl
         if (_items.Count == 0) return;
         var item = Current;
         if (item.IsLive || item.ResumeKey is null) return;
-        var time = _player.Time;
+        var time = _seekTarget >= 0 ? _seekTarget : _player.Time;
         var length = _player.Length;
         var watched = _ended || (length > 0 && time > length * 0.94);
         if (watched)
@@ -773,9 +877,52 @@ public partial class PlayerView : UserControl
     void SeekBy(long deltaMs)
     {
         if (Current.IsLive || !_player.IsSeekable) return;
-        var target = Math.Clamp(_player.Time + deltaMs, 0, Math.Max(0, _player.Length - 1000));
-        _player.Time = target;
+        // From the last seek if libVLC has not got there yet, so pressing twice adds up.
+        var from = _seekTarget >= 0 ? _seekTarget : _player.Time;
+        SeekTo(Math.Clamp(from + deltaMs, 0, Math.Max(0, _player.Length - 1000)));
         Toast((deltaMs > 0 ? "+" : "−") + $"{Math.Abs(deltaMs) / 1000} s");
+    }
+
+    /// <summary>Goes to a time (ms) and shows it on the bar at once, without waiting for libVLC to get there.</summary>
+    void SeekTo(long ms)
+    {
+        // A stream lands on the nearest key frame, a few seconds off; the old time is about the whole jump away.
+        _seekMargin = Math.Clamp(Math.Abs(ms - (_seekTarget >= 0 ? _seekTarget : _player.Time)) / 2, 1500, 10_000);
+        _seekTarget = ms;
+        _sinceSeek.Restart();
+        _player.Time = ms;
+        TimeText.Text = FormatTime(ms);
+        if (_length > 0) Seek.Value = Math.Clamp((double)ms / _length, 0, 1);
+        ReportPlayback(PlaybackStage.Progress);
+    }
+
+    // ----- Background of the video -----
+
+    const int WM_CTLCOLORSTATIC = 0x0138;
+    const int BLACK_BRUSH = 4;
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern IntPtr GetStockObject(int index);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern int SetBkColor(IntPtr hdc, int color);
+
+    /// <summary>
+    /// libVLC draws into a Windows «static» control, which paints itself light grey wherever libVLC has not drawn yet
+    /// (the bands of «Automático» while a video starts, seeks or the window changes size). Its parent window chooses
+    /// that colour, so the parent is asked for black.
+    /// </summary>
+    void HookVideoBackground()
+    {
+        if (PresentationSource.FromVisual(Video) is not HwndSource source || source == _videoHookSource) return;
+        _videoHookSource?.RemoveHook(VideoBackgroundHook);
+        _videoHookSource = source;
+        source.AddHook(VideoBackgroundHook);
+    }
+
+    IntPtr VideoBackgroundHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg != WM_CTLCOLORSTATIC || Video.Template?.FindName("PART_PlayerHost", Video) is not HwndHost host || lParam != host.Handle)
+            return IntPtr.Zero;
+        SetBkColor(wParam, 0);
+        handled = true;
+        return GetStockObject(BLACK_BRUSH);
     }
 
     void Step(int delta)
@@ -797,11 +944,17 @@ public partial class PlayerView : UserControl
     void CycleAspect()
     {
         _aspect = (_aspect + 1) % Aspects.Length;
-        var (ratio, label) = Aspects[_aspect];
+        ApplyAspect();
+        Toast(L.T("Imagen: {0}", L.T(Aspects[_aspect].Label)));
+    }
+
+    void ApplyAspect()
+    {
+        if (_closing || _disposed) return;
+        var ratio = Aspects[_aspect].Ratio;
         _player.AspectRatio = ratio == "fill"
             ? $"{Math.Max(1, (int)Video.ActualWidth)}:{Math.Max(1, (int)Video.ActualHeight)}"
             : ratio;
-        Toast(L.T("Imagen: {0}", L.T(label)));
     }
 
     void ToggleMute()
@@ -965,6 +1118,9 @@ public partial class PlayerView : UserControl
             case Key.OemMinus or Key.Subtract or Key.VolumeDown:
                 SetVolume(Volume.Value - 5);
                 break;
+            case Key.B:
+                SetBrightness(Brightness.Value + (Keyboard.Modifiers == ModifierKeys.Shift ? -0.05 : 0.05));
+                break;
             case Key.C or Key.L:
                 SetChannelPanel(!_channelsOpen);
                 break;
@@ -1020,7 +1176,13 @@ public partial class PlayerView : UserControl
         ShowControls();
     }
 
-    void Seek_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => _seeking = true;
+    void Seek_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _seeking = true;
+        // A click on the bar itself captures nothing, so the release could land outside it and never seek:
+        // the bar keeps the mouse until then (dragging the thumb takes it over, as usual).
+        if (Mouse.Captured is null) Seek.CaptureMouse();
+    }
 
     void Seek_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -1030,13 +1192,35 @@ public partial class PlayerView : UserControl
 
     void Seek_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (!_seeking) return;
+        if (Seek.IsMouseCaptured) Seek.ReleaseMouseCapture();
         // Let the slider update its value first, then seek.
         Dispatcher.BeginInvoke(() =>
         {
-            if (!_closing && _player.IsSeekable && _length > 0) _player.Position = (float)Seek.Value;
+            // By time, not by fraction: libVLC guesses a fraction from the bytes of the file, which in a stream
+            // often lands earlier than the place chosen.
+            if (!_closing && _player.IsSeekable && _length > 0) SeekTo((long)(Seek.Value * _length));
             _seeking = false;
         }, DispatcherPriority.Input);
     }
+
+    void Brightness_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_player is null) return;
+        _brightness = (float)e.NewValue;
+        ApplyBrightness();
+    }
+
+    void Brightness_Click(object sender, RoutedEventArgs e) => SetBrightness(1);
+
+    void SetBrightness(double value)
+    {
+        Brightness.Value = Math.Clamp(Math.Round(value, 2), Brightness.Minimum, Brightness.Maximum);
+        Toast(L.T("Brillo {0}%", (int)Math.Round(Brightness.Value * 100)));
+    }
+
+    /// <summary>Dims with a black layer over the picture (1 = original picture), which keeps the colours intact.</summary>
+    void ApplyBrightness() => Dim.Opacity = 1 - Math.Clamp(_brightness, 0.4f, 1f);
 
     void Volume_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -1120,7 +1304,8 @@ public partial class PlayerView : UserControl
             {
                 _player.SetSpu(id);
                 _subsSet = true;
-                var key = id < 0 ? TrackLanguage.Off : KeyOfTrack(TrackType.Text, id, name);
+                // A forced track is what «off» shows anyway: choosing it means no other subtitles.
+                var key = id < 0 || TrackLanguage.IsForced(name) ? TrackLanguage.Off : KeyOfTrack(TrackType.Text, id, name);
                 if (key.Length > 0)
                 {
                     S.Profile.PreferredSubtitles = key;
@@ -1159,6 +1344,7 @@ public partial class PlayerView : UserControl
         if (_closing) return;
         _closing = true;
         SaveProgress();
+        ReportPlayback(PlaybackStage.Stop);
         if (_instance == this) _instance = null;
         _main.UnmountPlayer(this, animate: true);
         // Stopping a network stream can block; do it off the UI thread and release afterwards.
@@ -1170,6 +1356,8 @@ public partial class PlayerView : UserControl
     {
         if (_disposed) return;
         _disposed = true;
+        _videoHookSource?.RemoveHook(VideoBackgroundHook);
+        _videoHookSource = null;
         if (_instance is null) DownloadManager.I.Suspended = false; // the stream is stopped: the connection is free again
         _hideTimer.Stop();
         _toastTimer.Stop();
@@ -1177,6 +1365,7 @@ public partial class PlayerView : UserControl
         _sleepTimer.Stop();
         _retryTimer.Stop();
         _liveTimer.Stop();
+        _reportTimer.Stop();
         _nowCts?.Cancel();
         _main.FullscreenChanged -= UpdateFullscreenButton;
         S.Settings.Volume = (int)Volume.Value;

@@ -320,7 +320,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,10,16,10">
                                 <TextBlock Text="{local:T 'Buscar versiones nuevas al abrir'}" Style="{StaticResource RowLabel}"/>
-                                <TextBlock Text="{local:T 'Una vez al día se pregunta a GitHub cuál es la última versión publicada. No se descarga ni se instala nada.'}" Style="{StaticResource RowNote}"/>
+                                <TextBlock Text="{local:T 'Una vez al día se pregunta a GitHub cuál es la última versión publicada. Solo se instala si tú aceptas.'}" Style="{StaticResource RowNote}"/>
                             </StackPanel>
                             <CheckBox x:Name="CheckUpdates" Grid.Column="1" Style="{StaticResource Switch}" Click="Changed"/>
                         </Grid>

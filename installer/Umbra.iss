@@ -1,6 +1,6 @@
 ; Instalador sencillo de Umbra (Inno Setup 6). Se compila con installer\build.ps1
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.2.0"
 #endif
 
 [Setup]
@@ -21,6 +21,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 WizardStyle=modern
+; Umbra se cierra sola antes de actualizarse; si sigue abierta, el instalador la cierra.
+CloseApplications=force
+RestartApplications=no
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -38,3 +41,11 @@ Name: "{autodesktop}\Umbra"; Filename: "{app}\Umbra.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Umbra.exe"; Description: "{cm:LaunchProgram,Umbra}"; Flags: nowait postinstall skipifsilent
+; Cuando la propia app se actualiza (instalación silenciosa con /RELAUNCH), Umbra se vuelve a abrir al terminar.
+Filename: "{app}\Umbra.exe"; Flags: nowait runasoriginaluser; Check: Relaunch
+
+[Code]
+function Relaunch: Boolean;
+begin
+  Result := WizardSilent and (Pos('/RELAUNCH', UpperCase(GetCmdTail)) > 0);
+end;

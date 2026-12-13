@@ -33,13 +33,34 @@ public sealed partial class FolderSource : IContentSource
     [GeneratedRegex(@"\b(480p|576p|720p|1080p|2160p|4k|uhd|bluray|blu-ray|bdrip|brrip|webrip|web-dl|webdl|hdtv|dvdrip|hdrip|x264|x265|h264|h265|hevc|xvid|remux)\b.*$", RegexOptions.IgnoreCase)]
     private static partial Regex ReleaseTagsRegex();
 
-    /// <summary>«The.Movie.2019.1080p.x264» → «The Movie 2019».</summary>
+    [GeneratedRegex(@"\(\s*\)|\[\s*\]")]
+    private static partial Regex EmptyBracketsRegex();
+
+    /// <summary>«The.Movie.2019.1080p.x264» → «The Movie 2019»; «Movie (2023)» keeps its year.</summary>
     internal static string Clean(string name)
     {
         var text = name.Replace('.', ' ').Replace('_', ' ');
         text = ReleaseTagsRegex().Replace(text, "");
+        text = EmptyBracketsRegex().Replace(text, " ");
         text = string.Join(' ', text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        return text.Trim(' ', '-', '[', '(', ']', ')');
+
+        // Brackets at the ends are dropped only when left without their partner (after removing «[1080p]»…).
+        int Count(char c) => text.Count(x => x == c);
+        for (var guard = 0; guard < 20; guard++)
+        {
+            var before = text;
+            text = text.Trim(' ', '-');
+            if (text.Length == 0) break;
+            char first = text[0], last = text[^1];
+            if (first is ')' or ']') text = text[1..];
+            else if (last is '(' or '[') text = text[..^1];
+            else if (last == ')' && Count(')') > Count('(')) text = text[..^1];
+            else if (last == ']' && Count(']') > Count('[')) text = text[..^1];
+            else if (first == '(' && Count('(') > Count(')')) text = text[1..];
+            else if (first == '[' && Count('[') > Count(']')) text = text[1..];
+            if (text == before) break;
+        }
+        return text;
     }
 
     public async Task<ContentLibrary> LoadLibraryAsync(bool force, IProgress<string>? progress, CancellationToken ct)

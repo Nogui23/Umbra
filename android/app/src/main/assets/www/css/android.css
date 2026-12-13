@@ -1,0 +1,107 @@
+/*
+ * Additions for the Android / Fire TV app: player brightness, profile photos, downloads, library, file picker and the
+ * new sign-in kinds. Same rules as app.css: laid out for 1920×1080 and written for old WebViews (no flex gap).
+ */
+
+body { font-family: "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+
+/* The video is drawn by VLC under the page. */
+.p-dim { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; opacity: 0; pointer-events: none; }
+
+/* ---------- Profile photos ---------- */
+
+.avatar.photo { background-size: cover; background-position: center; color: transparent; }
+
+/* ---------- Progress bars ---------- */
+
+.progress { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.progress > div { height: 100%; background: currentColor; border-radius: 4px; }
+
+/* ---------- Downloads ---------- */
+
+.downloads-view { padding: 60px 70px 40px 60px; }
+.downloads-view .col-head { display: flex; align-items: center; margin: 14px 0 20px; }
+.downloads-view .col-head .sub { flex: 1 1 auto; }
+.dl-list { height: 820px; }
+.dl-row {
+    display: flex; align-items: center; height: 120px; padding: 12px 20px; margin-bottom: 0;
+    border-radius: 18px;
+}
+.dl-row .pic.dl-img { width: 66px; height: 96px; border-radius: 10px; flex: 0 0 auto; margin-right: 22px; }
+.dl-text { flex: 1 1 auto; min-width: 0; }
+.dl-title { font-size: 28px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-status { margin-top: 4px; color: #a1a1a6; font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-row .progress { margin-top: 10px; width: 100%; }
+.dl-badge { margin-left: 18px; font-size: 22px; font-weight: 600; color: #a1a1a6; white-space: nowrap; }
+.dl-row.failed .dl-status { color: #FF6961; }
+.dl-row:focus .dl-status, .dl-row:focus .dl-badge { color: #3a3a3c; }
+.dl-row:focus { background: #fff; color: #000; }
+
+/* ---------- Library ---------- */
+
+.library-head { display: flex; align-items: flex-end; justify-content: space-between; }
+.library-head .actions { margin: 0; }
+.select-mark {
+    position: absolute; right: 18px; top: 18px; width: 44px; height: 44px; border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 3px #fff;
+}
+.select-mark .icon { width: 30px; height: 30px; }
+.select-mark.on { background: #fff; }
+.select-mark.on .icon { fill: #000; }
+
+/* ---------- File picker ---------- */
+
+.picker { width: 1100px; }
+.picker-path { margin: -6px 0 18px; color: #a1a1a6; font-size: 22px; word-break: break-all; }
+.picker-list { max-height: 560px; }
+.picker-row { display: flex; align-items: center; height: 76px; padding: 0 22px; border-radius: 16px; }
+.picker-row .icon { width: 34px; height: 34px; margin-right: 18px; flex: 0 0 auto; }
+.picker-row .row-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-row .row-count { margin-left: 16px; color: #a1a1a6; font-size: 22px; }
+.picker-row:focus { background: #fff; color: #000; }
+.picker-row:focus .row-count { color: #3a3a3c; }
+
+/* ---------- Sign-in ---------- */
+
+.login .pills .pill { padding-left: 26px; padding-right: 26px; }
+.note.small { font-size: 21px; }
+
+/* ---------- Settings ---------- */
+
+.setting.danger .setting-title { color: #FF6961; }
+.setting:focus.danger .setting-title { color: #c00; }
+.update-box { margin: 10px 0 0; padding: 22px 26px; border-radius: 18px; background: rgba(255, 255, 255, 0.07); }
+.update-box .progress { margin-top: 14px; }
+
+/* ---------- Library ---------- */
+
+.library-view, .downloads-view { display: flex; flex-direction: column; }
+.library-view.full, .library-page > .view { left: 0; width: 1920px; padding-left: 80px; padding-right: 80px; }
+.library-head { flex: 0 0 auto; margin-bottom: 18px; }
+.library-head .actions .btn { margin-left: 14px; margin-right: 0; }
+.library-grid { flex: 1 1 0; height: 0; min-height: 0; }
+.library-view .empty { margin-top: 120px; text-align: center; }
+.library-view .empty .sub { margin-top: 14px; }
+.library-view .poster-name { height: 29px; -webkit-line-clamp: 1; }
+.poster-sub { margin-top: 2px; font-size: 18px; color: #8e8e93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-sub { margin: -4px 0 12px; font-size: 26px; color: #c7c7cc; }
+
+/* ---------- Downloads ---------- */
+
+.downloads-view .dl-list { flex: 1 1 0; height: 0; min-height: 0; }
+.downloads-view .empty { margin-top: 120px; text-align: center; }
+.episode-dl { display: inline-flex; align-items: center; margin-right: 14px; font-size: 19px; }
+.episode-dl .icon { width: 24px; height: 24px; margin-right: 0; }
+.episode-dl.failed { color: #FF6961; font-weight: 700; }
+
+/* ---------- Sign-in and profiles ---------- */
+
+.login-card { width: 1100px; }
+.login-card .field { margin-bottom: 12px; }
+.field-row { display: flex; align-items: stretch; }
+.field-row .field { flex: 1 1 auto; margin-right: 14px; }
+.field-row .btn { flex: 0 0 auto; align-self: center; margin: 0 0 12px; }
+.photo-actions { justify-content: center; margin: 8px 0 18px; }
+.sheet.picker .sheet-actions .btn { margin-left: 14px; }
+.login-card.scroll-y { max-height: 1040px; padding: 10px 14px; }

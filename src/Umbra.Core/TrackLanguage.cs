@@ -27,6 +27,28 @@ public static partial class TrackLanguage
     [GeneratedRegex(@"\[([^\]]+)\]")]
     private static partial Regex BracketRegex();
 
+    // «Forzados», «Forced», «Forcés», «Forzati», «Forçadas», «Erzwungen»: the usual names of a forced track.
+    [GeneratedRegex(@"\b(forzad[oa]s?|forced|forc[ée]e?s?|forzat[aeio]|for[çc]ad[oa]s?|erzwungen)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ForcedRegex();
+
+    /// <summary>
+    /// Whether a subtitle track is a forced one: only the lines in a language other than the audio's (a sign, a
+    /// character speaking another language). The player does not say it, but the name of the track does.
+    /// </summary>
+    public static bool IsForced(string? name) => !string.IsNullOrEmpty(name) && ForcedRegex().IsMatch(name);
+
+    /// <summary>
+    /// The forced subtitle track to show with an audio language: the one in that language, or the only forced one
+    /// when the languages are not known. Null when the video has none.
+    /// </summary>
+    public static int? PickForced(IEnumerable<(int Id, string Name, string Key)> subtitles, string audioKey)
+    {
+        var forced = subtitles.Where(t => IsForced(t.Name)).ToList();
+        if (forced.Count == 0) return null;
+        if (audioKey.Length > 0 && forced.FirstOrDefault(t => t.Key == audioKey) is { Name: not null } same) return same.Id;
+        return forced.Count == 1 && (audioKey.Length == 0 || forced[0].Key.Length == 0) ? forced[0].Id : null;
+    }
+
     /// <summary>Two-letter code of a language written as a code or by name, or null when it is not one.</summary>
     static string? CodeOf(string text)
     {
