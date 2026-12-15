@@ -376,10 +376,16 @@ class MainActivity : AppCompatActivity() {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                AppLog.write("update", "Android pide confirmar la actualización")
                 if (confirm != null) try { startActivity(confirm) } catch (e: Exception) { AppLog.write("update", "No se pudo pedir confirmación: $e") }
             }
             PackageInstaller.STATUS_SUCCESS -> AppLog.write("update", "Actualización instalada")
-            PackageInstaller.STATUS_FAILURE_ABORTED -> emit("update", JSONObject().put("state", "cancelled"))
+            // Cancelled in the confirmation of the system, or a Play Protect warning closed without installing.
+            PackageInstaller.STATUS_FAILURE_ABORTED -> {
+                val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
+                AppLog.write("update", "Android canceló la instalación de la actualización" + (if (message.isNotEmpty()) ": $message" else ""))
+                emit("update", JSONObject().put("state", "cancelled").put("error", message))
+            }
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "$status"
                 AppLog.write("update", "No se pudo instalar la actualización: $message")

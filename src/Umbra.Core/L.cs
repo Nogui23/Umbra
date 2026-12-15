@@ -442,6 +442,7 @@ public static class L
         ["Ocultar novedades"] = "Hide what's new",
         ["Esta versión no trae notas."] = "This version has no notes.",
         ["Comprobar"] = "Check",
+        ["Buscar actualizaciones"] = "Check for updates",
         ["Buscar versiones nuevas al abrir"] = "Look for new versions on start",
         ["Una vez al día se pregunta a GitHub cuál es la última versión publicada. Solo se instala si tú aceptas."] = "Once a day GitHub is asked which is the latest published version. It is only installed if you accept.",
         ["Tienes la {0}. Se descarga e instala sola; Umbra se vuelve a abrir al terminar."] = "You have {0}. It downloads and installs by itself; Umbra opens again when it ends.",

@@ -464,7 +464,9 @@
                 off();
                 ui.pop(screen);
                 if (e.state === 'cancelled') {
-                    ui.toast(T('Actualización cancelada'));
+                    // Android stopped it: its own confirmation was cancelled or a Play Protect warning was closed.
+                    ui.alert(T('No se ha instalado la actualización'),
+                        T('Android ha cancelado la instalación. Si te ha salido un aviso de Play Protect, pulsa «Más detalles» → «Instalar de todos modos» (o «Analizar app») y vuelve a intentarlo desde Ajustes → Actualizaciones.'));
                 } else if (e.state === 'permission') {
                     ui.alert(T('Falta un permiso'), T('Permite a Umbra instalar aplicaciones desconocidas en la pantalla que se ha abierto y vuelve a pulsar «Instalar».'));
                 } else if (e.state === 'error') {
@@ -598,21 +600,53 @@
 
         // ----- Updates -----
 
-        var updateRow = option('Buscar actualizaciones ahora', '', function () {
+        // The installed version, what the last check found, and a button to check now (or install what it found).
+        var checking = false;
+        var upTitle = h('div.setting-title'), upNote = h('div.sub'), upValue = h('span.setting-value');
+
+        function updateNote() {
+            if (checking) return T('Buscando…');
             var l = U.updates.latest;
-            return l ? T('Instalar {0}', l.version) : T('Versión {0}', U.VERSION);
-        }, async function () {
+            if (l) return T('Hay una versión nueva: {0}', l.version);
+            // Found by an earlier check (the app was closed since): checking again gets what is needed to install it.
+            var seen = parseVersion(st.offeredUpdate), mine = parseVersion(U.VERSION);
+            if (seen && mine && newer(seen, mine)) return T('Hay una versión nueva: {0}', seen.join('.'));
+            if (!st.lastUpdateCheck) return T('Todavía no se ha comprobado si hay versiones nuevas.');
+            var when = new Date(st.lastUpdateCheck).toLocaleString(U.L.lang === 'en' ? 'en-GB' : 'es-ES',
+                { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return T('Es la última versión. Comprobado el {0}.', when);
+        }
+
+        function paintUpdate() {
+            var l = U.updates.latest;
+            upTitle.textContent = T('Umbra {0}', U.VERSION);
+            upNote.textContent = updateNote();
+            upValue.textContent = l ? T('Instalar {0}', l.version) : T('Buscar actualizaciones');
+        }
+
+        async function checkNow() {
             var known = U.updates.latest;
             if (known) { if (await U.updates.offer(known)) U.updates.install(known); return; }
-            ui.toast(T('Buscando actualizaciones…'));
+            if (checking) return;
+            checking = true;
+            paintUpdate();
+            var r;
             try {
-                var r = await U.updates.check();
-                if (!r) { ui.toast(T('Tienes la última versión')); return; }
-                if (await U.updates.offer(r)) U.updates.install(r);
+                r = await U.updates.check();
             } catch (err) {
                 await ui.alert(T('No se pudo buscar actualizaciones'), U.friendly(err));
+                return;
+            } finally {
+                checking = false;
+                paintUpdate();
             }
-        });
+            if (!r) { ui.toast(T('Tienes la última versión')); return; }
+            if (await U.updates.offer(r)) U.updates.install(r);
+        }
+
+        painters.push(paintUpdate);
+        paintUpdate();
+        var updateRow = h('div.setting.f', { tabIndex: -1, onclick: checkNow }, h('div.setting-text', upTitle, upNote), upValue);
 
         async function showLog() {
             var text = N.call('logText', [], '') || '';
@@ -622,6 +656,9 @@
         var info = N.info();
         [
             h('h1', { text: T('Ajustes') }),
+            h('h3', { text: T('ACTUALIZACIONES') }),
+            updateRow,
+            toggle('Buscar actualizaciones automáticamente', 'Una vez al día, en GitHub.', 'checkUpdates'),
             h('h3', { text: T('PERFILES') }),
             option('Perfiles', 'Cada persona tiene sus favoritos, su progreso y su «Seguir viendo».',
                 function () { return S.profile ? S.profile.name : ''; },
@@ -652,9 +689,6 @@
             option('Exportar copia de seguridad', 'Perfiles, favoritos, progreso y ajustes, en la carpeta Download/Umbra. Sin contraseñas.',
                 function () { return T('Exportar'); }, exportBackup),
             option('Importar copia de seguridad', 'De este dispositivo o de Umbra para Windows.', function () { return T('Importar'); }, importBackup),
-            h('h3', { text: T('ACTUALIZACIONES') }),
-            toggle('Buscar actualizaciones automáticamente', 'Una vez al día, en GitHub.', 'checkUpdates'),
-            updateRow,
             h('h3', { text: T('AVANZADO') }),
             choice('Actualizar el contenido automáticamente cada', '', 'cacheHours', [
                 { label: '6 horas', value: 6 }, { label: '12 horas', value: 12 }, { label: '1 día', value: 24 },

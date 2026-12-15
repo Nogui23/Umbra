@@ -11,6 +11,16 @@ El número está en [Directory.Build.props](Directory.Build.props) y aparece en 
 
 _Nada todavía._
 
+## [1.3.1] - 2026-12-15
+
+### Cambiado
+
+- **Ajustes → Actualizaciones va primero**: arriba del todo se ve la versión instalada («Umbra 1.3.1»), lo que encontró la última comprobación («Es la última versión», con la fecha, o «Hay una versión nueva») y un botón «Buscar actualizaciones». En Windows y en Android.
+
+### Corregido
+
+- **Android: «Actualización cancelada» sin explicación**: cuando Android cancela la instalación (su propia confirmación o un aviso de Play Protect cerrado sin instalar), Umbra explica qué hacer para instalarla y lo apunta en el registro con el motivo que da Android.
+
 ## [1.3.0] - 2026-12-15
 
 ### Nuevo
@@ -111,7 +121,8 @@ Primera versión.
 - Búsqueda global, control parental con PIN, estado de la cuenta y ajustes.
 - Reproductor VLC integrado en la ventana, interfaz adaptable, en español e inglés.
 
-[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.3.0...HEAD
+[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/Nogui23/Umbra/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Nogui23/Umbra/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Nogui23/Umbra/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Nogui23/Umbra/compare/v1.1.0...v1.2.0
