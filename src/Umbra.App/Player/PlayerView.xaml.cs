@@ -810,7 +810,9 @@ public partial class PlayerView : UserControl
     {
         if (paused && _items.Count > 0 && !Current.IsLive)
         {
-            CenterGlyph.Data = PauseShape;
+            // Paused: the badge shows what a click does now (resume), like the button.
+            CenterGlyph.Data = PlayShape;
+            CenterGlyph.Margin = new Thickness(6, 0, 0, 0);
             Motion.Fade(CenterBadge, 1, 160);
             if (Motion.Enabled)
             {
@@ -1147,9 +1149,25 @@ public partial class PlayerView : UserControl
         ShowControls();
     }
 
+    /// <summary>
+    /// A click anywhere but a control (buttons, sliders, the channel list, the retry panel) pauses or resumes,
+    /// also on the bars, the titles and the dark gradients.
+    /// </summary>
+    bool IsOnControl(object source)
+    {
+        for (var d = source as DependencyObject; d is not null && d != Overlay;
+             d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+        {
+            if (d is ButtonBase or Slider or ScrollBar or Thumb or ListBoxItem or TextBoxBase) return true;
+            if (d == ChannelPanel) return true;
+            if (d == StatusPanel && RetryButton.Visibility == Visibility.Visible) return true;
+        }
+        return false;
+    }
+
     void Overlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource != Overlay) return;
+        if (IsOnControl(e.OriginalSource)) return;
         Overlay.Focus();
         if (_channelsOpen)
         {

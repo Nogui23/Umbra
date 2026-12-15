@@ -306,6 +306,8 @@
                                 <TextBlock x:Name="UpdateNote" Style="{StaticResource RowNote}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="UpdateNotesButton" Content="{local:T 'Novedades'}" Style="{StaticResource SubtleButton}" Padding="16,9" FontSize="13.5"
+                                        Margin="0,0,8,0" Click="UpdateNotes_Click" Visibility="Collapsed"/>
                                 <Button x:Name="UpdatePageButton" Content="{local:T 'Ver novedades'}" Style="{StaticResource AccentButton}" Padding="16,9" FontSize="13.5"
                                         Margin="0,0,8,0" Click="UpdatePage_Click" Visibility="Collapsed"/>
                                 <Button x:Name="UpdateCheckButton" Content="{local:T 'Comprobar'}" Style="{StaticResource SubtleButton}" Padding="16,9" FontSize="13.5"

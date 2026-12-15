@@ -391,6 +391,8 @@ var U = window.U || (window.U = {});
     U.http = {
         get: function (url, options) { return request(url, options); },
         request: request,
+        /** The same address through the app's proxy (Android), for what the page loads by itself, like pictures. */
+        viaProxy: function (url, options) { return proxied(url, options || {}); },
         /** A token that cancels the request it was given to. */
         token: function () {
             return {

@@ -51,6 +51,27 @@ public partial class Sheet : Window
         };
     }
 
+    // ----- Notes (what a new version brings) -----
+
+    void SetNotes(string notes, bool open)
+    {
+        if (string.IsNullOrWhiteSpace(notes)) return;
+        foreach (var block in Markdown.Blocks(notes)) NotesPanel.Children.Add(block);
+        NotesToggle.Visibility = Visibility.Visible;
+        ShowNotes(open);
+    }
+
+    void ShowNotes(bool open)
+    {
+        NotesBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        NotesToggle.Content = L.T(open ? "Ocultar novedades" : "Ver novedades");
+        // The list needs room to be read; the plain question stays compact.
+        CardHost.Width = open ? 600 : 430;
+        if (open) NotesScroll.ScrollToTop();
+    }
+
+    void NotesToggle_Click(object sender, RoutedEventArgs e) => ShowNotes(NotesBox.Visibility != Visibility.Visible);
+
     void Ok_Click(object sender, RoutedEventArgs e) => Finish(true);
 
     void Cancel_Click(object sender, RoutedEventArgs e) => Finish(false);
@@ -99,10 +120,14 @@ public partial class Sheet : Window
 
     public static void Warn(string title, string message = "") => Info(title, message, "");
 
-    public static bool Confirm(string title, string message, string ok = "Aceptar", string cancel = "Cancelar", string glyph = "")
+    /// <summary>notes: Markdown (the notes of a release) behind a «Ver novedades» button; notesOpen shows them at once.</summary>
+    public static bool Confirm(string title, string message, string ok = "Aceptar", string cancel = "Cancelar", string glyph = "",
+        string notes = "", bool notesOpen = false)
     {
         if (App.Quiet) return false;
-        return new Sheet(glyph, title, message, ok, cancel, pin: false).Run();
+        var sheet = new Sheet(glyph, title, message, ok, cancel, pin: false);
+        sheet.SetNotes(notes, notesOpen);
+        return sheet.Run();
     }
 
     /// <summary>Asks for a PIN; null when cancelled.</summary>

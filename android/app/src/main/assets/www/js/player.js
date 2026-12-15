@@ -235,7 +235,9 @@
         this.timeEl = h('span.p-time', { text: '0:00' });
         this.lengthEl = h('span.p-time', { text: '0:00' });
         this.seekFill = h('div.bar-fill');
-        this.seekEl = h('div.p-seek.f', { tabIndex: -1 }, this.timeEl, h('div.bar', this.seekFill), this.lengthEl);
+        this.seekBar = h('div.bar', this.seekFill);
+        this.seekEl = h('div.p-seek.f', { tabIndex: -1 }, this.timeEl, this.seekBar, this.lengthEl);
+        this.dragging = false;
         this.nowStart = h('span.p-time');
         this.nowEnd = h('span.p-time');
         this.nowFill = h('div.bar-fill');
@@ -272,7 +274,7 @@
         this.statusEl = h('div.p-status', this.spinner, this.statusText, this.statusDetail, this.retryBtn);
         this.captionEl = h('div.p-caption');
         this.numberEl = h('div.p-number');
-        this.badgeEl = h('div.p-paused', ui.icon('pause'));
+        this.badgeEl = h('div.p-paused', ui.icon('play'));   // paused: what a tap does now (resume)
 
         this.channelListEl = h('div.p-channel-list');
         this.channelPanel = h('div.p-channels', h('div.p-channels-title', { text: T('Canales') }), this.channelListEl);
@@ -300,7 +302,17 @@
         this.el = h('div.player', this.video, this.dimEl, this.captionEl, this.badgeEl, this.statusEl, this.osdEl, this.channelPanel, this.numberEl);
         this.el.addEventListener('mousemove', function () { self.showOsd(); });
 
-        this.video.addEventListener('click', function () { self.togglePause(); });
+        // A tap (or click) anywhere that is not a control pauses or resumes; with the channel list open it closes it.
+        this.el.addEventListener('click', function (e) {
+            var t = e.target;
+            while (t && t !== self.el) {
+                if (t === self.channelPanel || t === self.seekEl || t.classList.contains('p-btn') || t.classList.contains('btn')) return;
+                t = t.parentNode;
+            }
+            if (self.channelsOpen) { self.setChannels(false); return; }
+            self.togglePause();
+        });
+        this.bindSeekDrag();
 
         this.screen = {
             el: this.el,
@@ -767,18 +779,98 @@
         this.ended = false;
         this.paintSeek(this.seekTarget);
         this.showOsd();
-        this.timer('seek', 450, function () {
-            var target = self.seekTarget;
-            self.seekStreak = 0;
-            self.showStatus(T('Cargando…'), true);
-            // A stream lands on the nearest key frame, a few seconds off; the old time is about the whole jump away.
-            var margin = Math.min(10000, Math.max(1500, Math.abs(target - self.lastTime) / 2));
-            self.engine.seek(target, function () {
-                self.lastTime = target;
-                self.seekTarget = null;
-                self.seekLanding = { at: target, margin: margin, since: Date.now() };
-                if (self.paused && self.engine.isPlaying()) self.setPaused(false);
+        this.timer('seek', 450, function () { self.commitSeek(); });
+    };
+
+    /** Goes to seekTarget (set by the keys or by dragging the bar). */
+    Player.prototype.commitSeek = function () {
+        var self = this;
+        var target = this.seekTarget;
+        this.timer('seek');
+        this.seekStreak = 0;
+        if (target === null || this.closed) return;
+        this.showStatus(T('Cargando…'), true);
+        // A stream lands on the nearest key frame, a few seconds off; the old time is about the whole jump away.
+        var margin = Math.min(10000, Math.max(1500, Math.abs(target - this.lastTime) / 2));
+        this.engine.seek(target, function () {
+            self.lastTime = target;
+            self.seekTarget = null;
+            self.seekLanding = { at: target, margin: margin, since: Date.now() };
+            if (self.paused && self.engine.isPlaying()) self.setPaused(false);
+        });
+    };
+
+    /**
+     * Touch screens (and the mouse): touching the seek bar jumps there and dragging moves along it; the video goes
+     * to the chosen place when the finger is lifted. The bar previews the time meanwhile.
+     */
+    Player.prototype.bindSeekDrag = function () {
+        var self = this, bar = this.seekEl;
+        var place = function (x) {
+            var r = self.seekBar.getBoundingClientRect();
+            var f = r.width > 0 ? Math.min(1, Math.max(0, (x - r.left) / r.width)) : 0;
+            self.seekTarget = Math.min(Math.max(0, self.length - 2000), f * self.length);
+            self.paintSeek(self.seekTarget);
+            self.showOsd();
+        };
+        var start = function (x) {
+            var item = self.current();
+            if (!item || item.isLive || self.failed) return false;
+            if (!self.length) self.length = self.engine.duration();
+            if (!(self.length > 0)) return false;
+            self.timer('seek');
+            self.dragging = true;
+            self.ended = false;
+            bar.classList.add('dragging');
+            place(x);
+            return true;
+        };
+        var move = function (x) { if (self.dragging) place(x); };
+        var end = function () {
+            if (!self.dragging) return;
+            self.dragging = false;
+            bar.classList.remove('dragging');
+            self.commitSeek();
+        };
+        var cancel = function () {
+            if (!self.dragging) return;
+            self.dragging = false;
+            bar.classList.remove('dragging');
+            self.seekTarget = null;
+            self.paintSeek(self.lastTime);
+        };
+
+        if (window.PointerEvent) {
+            bar.addEventListener('pointerdown', function (e) {
+                if (e.button > 0 || !start(e.clientX)) return;
+                e.preventDefault();
+                try { bar.setPointerCapture(e.pointerId); } catch (err) { /* the move events still come while over the bar */ }
             });
+            bar.addEventListener('pointermove', function (e) { if (self.dragging) { e.preventDefault(); move(e.clientX); } });
+            bar.addEventListener('pointerup', end);
+            bar.addEventListener('pointercancel', cancel);
+            return;
+        }
+        // Old WebViews without pointer events.
+        bar.addEventListener('touchstart', function (e) {
+            if (e.touches.length === 1 && start(e.touches[0].clientX)) e.preventDefault();
+        });
+        bar.addEventListener('touchmove', function (e) {
+            if (self.dragging && e.touches.length) { e.preventDefault(); move(e.touches[0].clientX); }
+        });
+        bar.addEventListener('touchend', end);
+        bar.addEventListener('touchcancel', cancel);
+        bar.addEventListener('mousedown', function (e) {
+            if (e.button !== 0 || !start(e.clientX)) return;
+            e.preventDefault();
+            var mm = function (ev) { move(ev.clientX); };
+            var mu = function () {
+                document.removeEventListener('mousemove', mm);
+                document.removeEventListener('mouseup', mu);
+                end();
+            };
+            document.addEventListener('mousemove', mm);
+            document.addEventListener('mouseup', mu);
         });
     };
 
@@ -984,7 +1076,7 @@
 
     Player.prototype.hideOsd = function () {
         var self = this;
-        if (this.paused || this.failed || this.channelsOpen || ui.top() !== this.screen) {
+        if (this.paused || this.failed || this.channelsOpen || this.dragging || ui.top() !== this.screen) {
             this.timer('hide', 5000, function () { self.hideOsd(); });
             return;
         }

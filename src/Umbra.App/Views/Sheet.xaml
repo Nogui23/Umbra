@@ -21,6 +21,16 @@
                     <TextBlock x:Name="TitleText" Style="{StaticResource H2}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,18,0,0"/>
                     <TextBlock x:Name="MessageText" Foreground="{StaticResource MutedBrush}" TextAlignment="Center" TextWrapping="Wrap"
                                FontSize="14" LineHeight="21" Margin="0,8,0,0"/>
+                    <!-- What a new version brings: hidden until «Ver novedades» is pressed -->
+                    <Button x:Name="NotesToggle" Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="0,12,0,0"
+                            Click="NotesToggle_Click" Visibility="Collapsed"/>
+                    <Border x:Name="NotesBox" Background="{StaticResource Surface1}" CornerRadius="16" Margin="0,10,0,0" Padding="4,10,4,10"
+                            Visibility="Collapsed">
+                        <ScrollViewer x:Name="NotesScroll" MaxHeight="340" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      Focusable="False" Padding="14,0,10,0">
+                            <StackPanel x:Name="NotesPanel"/>
+                        </ScrollViewer>
+                    </Border>
                     <PasswordBox x:Name="PinBox" MaxLength="12" Margin="0,20,0,0" HorizontalContentAlignment="Center"
                                  FontSize="20" Visibility="Collapsed"/>
                     <Grid Margin="0,26,0,0">

@@ -120,8 +120,40 @@ public partial class SettingsView : UserControl
                 ? L.T("Aún no hay ninguna versión publicada en GitHub. Comprobado el {0:dd/MM/yyyy HH:mm}.", st.LastUpdateCheckUtc.ToLocalTime())
                 : L.T("Es la última versión. Comprobado el {0:dd/MM/yyyy HH:mm}.", st.LastUpdateCheckUtc.ToLocalTime());
         }
-        UpdatePageButton.Visibility = UpdateNotice.Newer is null ? Visibility.Collapsed : Visibility.Visible;
-        UpdatePageButton.Content = L.T(UpdateNotice.CanInstallItself ? "Actualizar" : "Ver novedades");
+        UpdatePageButton.Visibility = UpdateNotesButton.Visibility = UpdateNotice.Newer is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePageButton.Content = L.T(UpdateNotice.CanInstallItself ? "Actualizar" : "Descargar");
+    }
+
+    /// <summary>What the new version brings: the notes of its release on GitHub, asked again when not known yet.</summary>
+    async void UpdateNotes_Click(object sender, RoutedEventArgs e)
+    {
+        if (UpdateNotice.Newer is not { } newer) return;
+        var release = UpdateNotice.Latest;
+        if (release is null || release.Version != newer)
+        {
+            UpdateNotesButton.IsEnabled = false;
+            try
+            {
+                release = await UpdateNotice.CheckAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("No se pudo comprobar si hay una versión nueva", ex);
+                ShowUpdate(Errors.Friendly(ex));
+                return;
+            }
+            finally
+            {
+                UpdateNotesButton.IsEnabled = true;
+            }
+            ShowUpdate();
+            if (release is null || release.Version <= Updates.Current) return;
+        }
+        var notes = release.Notes.Trim();
+        var title = L.T("Novedades de Umbra {0}", release.Version.ToString(3));
+        var go = Sheet.Confirm(title, notes.Length == 0 ? L.T("Esta versión no trae notas.") : "",
+            L.T(UpdateNotice.CanInstallItself ? "Actualizar" : "Descargar"), L.T("Cerrar"), notes: notes, notesOpen: true);
+        if (go) UpdatePage_Click(sender, e);
     }
 
     async void CheckUpdates_Click(object sender, RoutedEventArgs e)

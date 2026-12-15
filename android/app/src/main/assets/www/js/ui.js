@@ -102,15 +102,37 @@
         return svg;
     };
 
-    /** Picture with a placeholder (first letter) that stays when there is no image or it fails to load. */
+    var pictureFailures = {};   // servers whose pictures failed even through the proxy (logged once each)
+
+    /**
+     * Picture with a placeholder (first letter) that stays when there is no image or it fails to load.
+     * Android: the page is https, so the WebView may refuse a picture from a server on the home network over http
+     * (Jellyfin, Plex…) or with a certificate it does not trust. The data of those servers already comes through
+     * the app's proxy; a picture that fails is asked again the same way.
+     */
     ui.picture = function (url, cls, name) {
         var box = h('div.pic' + (cls ? '.' + cls : ''));
         var initial = String(name || '').trim().charAt(0).toUpperCase();
         if (initial) box.appendChild(h('span.pic-initial', { text: initial }));
         if (url && /^(https?:\/\/|\/)/i.test(url)) {
             var img = new Image();
+            var retried = false;
             img.onload = function () { box.classList.add('loaded'); };
-            img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+            img.onerror = function () {
+                if (!retried && onTv && /^https?:\/\//i.test(url)) {
+                    retried = true;
+                    img.src = U.http.viaProxy(url, { timeout: 20000, userAgent: false });
+                    return;
+                }
+                if (retried) {
+                    var server = (url.match(/^https?:\/\/[^\/?#]+/i) || [''])[0];
+                    if (!pictureFailures[server]) {
+                        pictureFailures[server] = true;
+                        U.log('No se pudieron cargar las imágenes de ' + server);
+                    }
+                }
+                if (img.parentNode) img.parentNode.removeChild(img);
+            };
             img.src = url;
             box.appendChild(img);
         }
@@ -750,6 +772,63 @@
             screen.onBack = done;
             ui.push(screen);
         });
+    };
+
+    /**
+     * A dialog with several buttons. actions: [{ label, value, primary? }], left to right; resolves with the value of
+     * the button pressed, or undefined with Back. body: something to show between the message and the buttons.
+     */
+    ui.ask = function (title, message, actions, body) {
+        return new Promise(function (resolve) {
+            var screen, main = null;
+            var done = function (v) { ui.pop(screen); resolve(v); };
+            var buttons = actions.map(function (a) {
+                var b = ui.button(a.label, null, function () { done(a.value); }, a.primary ? 'primary' : null);
+                if (a.primary || !main) main = a.primary ? b : (main || b);
+                return b;
+            });
+            screen = sheet(title, message, [body || null, h('div.sheet-actions', buttons)], function () { return main; });
+            screen.onBack = function () { done(undefined); };
+            ui.push(screen);
+        });
+    };
+
+    /**
+     * Markdown as GitHub writes release notes (headings, bullets with their levels, paragraphs, **bold**, `code`,
+     * [links](…)), shown as plain text blocks. Links show only their text: nothing in the notes can be opened. Each
+     * block takes the focus, so the arrows of the remote scroll through them.
+     */
+    ui.markdown = function (md) {
+        var inline = function (el, text) {
+            String(text).split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]*\))/).forEach(function (part) {
+                if (!part) return;
+                var m;
+                if ((m = /^\*\*([^*]+)\*\*$/.exec(part))) el.appendChild(h('b', { text: m[1] }));
+                else if ((m = /^`([^`]+)`$/.exec(part))) el.appendChild(h('span.md-code', { text: m[1] }));
+                else if ((m = /^\[([^\]]+)\]\([^)]*\)$/.exec(part))) el.appendChild(document.createTextNode(m[1]));
+                else el.appendChild(document.createTextNode(part.replace(/(^|\s)_([^_]+)_(?=\s|$|[.,;:])/g, '$1$2')));
+            });
+            return el;
+        };
+        var out = [], para = null;
+        String(md || '').replace(/\r/g, '').split('\n').forEach(function (line) {
+            var m;
+            if (!line.trim()) { para = null; return; }
+            if ((m = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/.exec(line))) {
+                para = null;
+                out.push(inline(h('div.md.md-h.f', { tabIndex: -1 }), m[1]));
+            } else if ((m = /^(\s*)[-*+]\s+(.*)$/.exec(line))) {
+                para = null;
+                var level = Math.min(3, Math.floor(m[1].replace(/\t/g, '  ').length / 2));
+                out.push(inline(h('div.md.md-li.f.md-l' + level, { tabIndex: -1 }), m[2]));
+            } else if (para) {
+                inline(para, ' ' + line.trim());   // the same paragraph goes on
+            } else {
+                para = inline(h('div.md.md-p.f', { tabIndex: -1 }), line.trim());
+                out.push(para);
+            }
+        });
+        return out;
     };
 
     /** options: [{ label, value, checked?, note? }] → resolves with the chosen value, or undefined when cancelled. */

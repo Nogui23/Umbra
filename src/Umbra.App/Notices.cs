@@ -50,7 +50,7 @@ static class UpdateNotice
         {
             if (Sheet.Confirm(L.T("Umbra {0} está disponible", newer.ToString(3)),
                     L.T("Se descarga e instala sola: Umbra se cierra un momento y se vuelve a abrir. Tus cuentas, perfiles y descargas se quedan como están."),
-                    L.T("Actualizar"), L.T("Más tarde"), ""))
+                    L.T("Actualizar"), L.T("Más tarde"), "", Latest.Notes))
                 await InstallAsync(text => MainWindow.Instance.Toast(text, ""));
         }
         else

@@ -8,6 +8,11 @@ body { font-family: "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
 /* The video is drawn by VLC under the page. */
 .p-dim { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; opacity: 0; pointer-events: none; }
 
+/* Touch screens: the seek bar follows the finger (the page must not scroll or zoom with it) and grows while dragged. */
+.p-seek { touch-action: none; cursor: pointer; }
+.p-seek.dragging .bar { height: 16px; border-radius: 8px; }
+.player { -webkit-tap-highlight-color: transparent; }
+
 /* ---------- Profile photos ---------- */
 
 .avatar.photo { background-size: cover; background-position: center; color: transparent; }
@@ -105,3 +110,19 @@ body { font-family: "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
 .photo-actions { justify-content: center; margin: 8px 0 18px; }
 .sheet.picker .sheet-actions .btn { margin-left: 14px; }
 .login-card.scroll-y { max-height: 1040px; padding: 10px 14px; }
+
+/* ---------- What a new version brings (notes of the release) ---------- */
+
+.sheet .notes { max-height: 560px; margin: 24px -14px 0; padding: 0 14px; }
+.sheet .notes ~ .sheet-actions, .notes + .sheet-actions { margin-top: 28px; }
+.md { padding: 6px 14px; border-radius: 12px; color: #d1d1d6; font-size: 24px; line-height: 1.4; }
+.md:focus { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.md b { color: #fff; font-weight: 700; }
+.md-h { margin-top: 18px; color: #fff; font-size: 27px; font-weight: 700; }
+.md-h:first-child { margin-top: 0; }
+.md-p { margin-top: 6px; }
+.md-li { position: relative; padding-left: 46px; }
+.md-li::before { content: ''; position: absolute; left: 22px; top: 22px; width: 8px; height: 8px; border-radius: 4px; background: currentColor; }
+.md-li.md-l1 { margin-left: 34px; }
+.md-li.md-l2, .md-li.md-l3 { margin-left: 68px; }
+.md-code { padding: 0 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); font-family: monospace; font-size: 0.9em; }

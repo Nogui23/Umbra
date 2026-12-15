@@ -11,6 +11,19 @@ El número está en [Directory.Build.props](Directory.Build.props) y aparece en 
 
 _Nada todavía._
 
+## [1.3.0] - 2026-12-15
+
+### Nuevo
+
+- **Ver novedades antes de actualizar**: el aviso de una versión nueva tiene un botón «Ver novedades» con la lista de cambios que trae (las notas de la versión en GitHub). En Windows se despliega dentro del mismo aviso, y en Ajustes → Actualizaciones hay un botón «Novedades». En Android se abre aparte, se recorre con las flechas del mando o con el dedo, y «Volver» lleva otra vez a la pregunta. «Buscar actualizaciones» en Ajustes las muestra igual, con formato (antes salía el texto en bruto, cortado).
+- **Reproductor táctil en Android**: la barra de avance se toca y se arrastra con el dedo; la imagen salta al soltarla y mientras tanto se ve el tiempo elegido. Tocar la pantalla fuera de los botones pausa o reanuda la película; con la lista de canales abierta, la cierra.
+- **Windows: pausar con un clic en cualquier sitio** del reproductor que no sea un control, también sobre la barra de abajo, el título o las zonas oscuras (antes solo en el centro de la imagen). Los botones, las barras de tiempo, volumen y brillo, la lista de canales y el aviso de error no pausan. El doble clic sigue poniendo la pantalla completa.
+
+### Corregido
+
+- **Icono de la pausa**: con el vídeo en pausa, el círculo del centro muestra ▶ (reanudar), como el botón, en vez del símbolo de pausa, que parecía decir que estaba parado. En Windows, Android y Samsung.
+- **Android: imágenes de servidores de casa**: los carteles y logos de Jellyfin, Emby o Plex servidos por `http` en la red local, o con un certificado que el dispositivo no reconoce, se vuelven a pedir a través de la app cuando fallan, en vez de quedarse con la inicial.
+
 ## [1.2.1] - 2026-12-13
 
 ### Corregido
@@ -98,7 +111,8 @@ Primera versión.
 - Búsqueda global, control parental con PIN, estado de la cuenta y ajustes.
 - Reproductor VLC integrado en la ventana, interfaz adaptable, en español e inglés.
 
-[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.2.1...HEAD
+[Sin publicar]: https://github.com/Nogui23/Umbra/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Nogui23/Umbra/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/Nogui23/Umbra/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Nogui23/Umbra/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Nogui23/Umbra/compare/v1.0.0...v1.1.0

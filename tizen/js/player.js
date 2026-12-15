@@ -317,7 +317,7 @@
         this.statusEl = h('div.p-status', this.spinner, this.statusText, this.statusDetail, this.retryBtn);
         this.captionEl = h('div.p-caption');
         this.numberEl = h('div.p-number');
-        this.badgeEl = h('div.p-paused', ui.icon('pause'));
+        this.badgeEl = h('div.p-paused', ui.icon('play'));   // paused: what playing again does (resume)
 
         this.channelListEl = h('div.p-channel-list');
         this.channelPanel = h('div.p-channels', h('div.p-channels-title', { text: T('Canales') }), this.channelListEl);

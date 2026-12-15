@@ -409,10 +409,29 @@
                 S.settings.offeredUpdate = r.version;
                 S.saveSettings();
                 if (!r.apk) { ui.toast(T('Umbra {0} está disponible: instálala desde Ajustes', r.version)); return; }
-                ui.confirm(T('Umbra {0} está disponible', r.version),
-                    T('Se descarga e instala sola. Tus cuentas, perfiles y descargas se quedan como están.'),
-                    T('Actualizar'), T('Más tarde')).then(function (yes) { if (yes) U.updates.install(r); });
+                U.updates.offer(r).then(function (yes) { if (yes) U.updates.install(r); });
             }, function (err) { U.log('No se pudo buscar actualizaciones', err); });
+        },
+
+        /**
+         * Asks whether to install a new version; «Ver novedades» shows what it brings (the notes of the release on
+         * GitHub) and comes back here. Resolves with true to install.
+         */
+        offer: async function (release) {
+            var notes = String(release.notes || '').trim();
+            for (;;) {
+                var actions = [];
+                if (notes) actions.push({ label: T('Ver novedades'), value: 'notes' });
+                actions.push({ label: T('Más tarde'), value: false }, { label: T('Actualizar'), value: true, primary: true });
+                var answer = await ui.ask(T('Umbra {0} está disponible', release.version),
+                    T('Se descarga e instala sola. Tus cuentas, perfiles y descargas se quedan como están.'), actions);
+                if (answer !== 'notes') return answer === true;
+                var list = h('div.notes.scroll-y.nav-group', ui.markdown(notes));
+                var after = await ui.ask(T('Novedades de Umbra {0}', release.version), '',
+                    [{ label: T('Volver'), value: 'back' }, { label: T('Actualizar'), value: true, primary: true }], list);
+                if (after === true) return true;
+                // «Volver» or Back: to the first question again.
+            }
         },
 
         /** Downloads the .apk and opens the installer of the system, with the progress on screen. */
@@ -583,13 +602,13 @@
             var l = U.updates.latest;
             return l ? T('Instalar {0}', l.version) : T('Versión {0}', U.VERSION);
         }, async function () {
-            if (U.updates.latest) { U.updates.install(U.updates.latest); return; }
+            var known = U.updates.latest;
+            if (known) { if (await U.updates.offer(known)) U.updates.install(known); return; }
             ui.toast(T('Buscando actualizaciones…'));
             try {
                 var r = await U.updates.check();
                 if (!r) { ui.toast(T('Tienes la última versión')); return; }
-                var yes = await ui.confirm(T('Umbra {0} está disponible', r.version), r.notes ? r.notes.slice(0, 600) : '', T('Instalar'));
-                if (yes) U.updates.install(r);
+                if (await U.updates.offer(r)) U.updates.install(r);
             } catch (err) {
                 await ui.alert(T('No se pudo buscar actualizaciones'), U.friendly(err));
             }
