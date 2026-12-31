@@ -3,6 +3,8 @@ package io.github.nogui23.umbra
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings as SystemSettings
@@ -36,13 +38,28 @@ class Bridge(private val activity: MainActivity) {
         .put("sdk", Build.VERSION.SDK_INT)
         .put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
         .put("fireTv", activity.packageManager.hasSystemFeature("amazon.hardware.fire_tv"))
+        .put("tv", isTv())
         .put("abi", Build.SUPPORTED_ABIS.firstOrNull() ?: "")
         .toString()
+
+    /** A TV or a box connected to one, whatever the size of its page: the page never uses the phone layout there. */
+    private fun isTv(): Boolean {
+        val features = activity.packageManager
+        val mode = activity.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
+        return mode == Configuration.UI_MODE_TYPE_TELEVISION ||
+            features.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            features.hasSystemFeature("amazon.hardware.fire_tv") ||
+            !features.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+    }
 
     @JavascriptInterface
     fun ready() {
         activity.runOnUiThread { activity.onPageReady() }
     }
+
+    /** The WebView and what the system bars and the cutout hide of it: see MainActivity.safeArea. */
+    @JavascriptInterface
+    fun safeArea(): String = activity.safeArea
 
     @JavascriptInterface
     fun exit() = activity.runOnUiThread { activity.finishAndRemoveTask() }

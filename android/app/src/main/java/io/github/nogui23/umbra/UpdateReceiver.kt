@@ -36,7 +36,7 @@ class UpdateReceiver : BroadcastReceiver() {
             .setContentIntent(open).setAutoCancel(true)
             .apply { @Suppress("DEPRECATION") setPriority(Notification.PRIORITY_HIGH) }.build()
         try {
-            context.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, n)
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, n)
         } catch (_: SecurityException) { }
     }
 

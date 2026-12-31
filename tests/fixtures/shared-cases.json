@@ -1,0 +1,60 @@
+{
+  "_comment": "Cases that Umbra for Windows (src/Umbra.Core) and the Android / Fire TV web app (android/.../www/js) must answer the same way. Read by tests/Umbra.Core.Tests and tests/web.",
+
+  "normalizeServer": [
+    { "in": "example.com:8080", "out": "http://example.com:8080" },
+    { "in": "  http://example.com:8080/  ", "out": "http://example.com:8080" },
+    { "in": "https://tv.example.com/player_api.php", "out": "https://tv.example.com" },
+    { "in": "http://example.com:8080/get.php", "out": "http://example.com:8080" },
+    { "in": "http://example.com/iptv/xmltv.php", "out": "http://example.com/iptv" },
+    { "in": "http://example.com/iptv/panel_api.php", "out": "http://example.com/iptv" },
+    { "in": "http://example.com/sub/path/", "out": "http://example.com/sub/path" },
+    { "in": "", "out": "" }
+  ],
+
+  "parseXtreamUrl": [
+    {
+      "in": "http://example.com:8080/get.php?username=ana&password=secreto&type=m3u_plus&output=ts",
+      "out": { "server": "http://example.com:8080", "user": "ana", "pass": "secreto" }
+    },
+    {
+      "in": "https://tv.example.com/iptv/get.php?USERNAME=ana%40mail&PASSWORD=x%2By",
+      "out": { "server": "https://tv.example.com/iptv", "user": "ana@mail", "pass": "x+y" }
+    },
+    { "in": "http://example.com/get.php?username=ana", "out": null },
+    { "in": "http://example.com/get.php?username=&password=x", "out": null },
+    { "in": "http://example.com/lista.m3u", "out": null },
+    { "in": "ftp://example.com/get.php?username=a&password=b", "out": null },
+    { "in": "no es una dirección", "out": null }
+  ],
+
+  "m3u": {
+    "text": "#EXTM3U url-tvg=\"http://example.com/guide.xml\"\n\n#EXTINF:-1 tvg-id=\"la1.es\" tvg-name=\"La 1 HD\" tvg-logo=\"http://example.com/la1.png\" group-title=\"Nacionales\",La 1 HD\nhttp://example.com/live/1.ts\n#EXTINF:-1 tvg-name=\"Canal, con coma\" group-title=\"Varios\",Canal, con coma\nhttp://example.com/live/2.ts\n#EXTINF:-1 tvg-id=\"x\",Sin grupo\n#EXTGRP:Deportes\nhttp://example.com/live/3.ts\n#EXTINF:-1 tvg-name=\"Solo tvg-name\",\nhttp://example.com/live/4.ts\n# un comentario\nhttp://example.com/sin-extinf.mp4\n",
+    "header": { "url-tvg": "http://example.com/guide.xml" },
+    "entries": [
+      { "name": "La 1 HD", "url": "http://example.com/live/1.ts", "group": "Nacionales", "tvgId": "la1.es", "logo": "http://example.com/la1.png" },
+      { "name": "Canal, con coma", "url": "http://example.com/live/2.ts", "group": "Varios", "tvgId": "", "logo": "" },
+      { "name": "Sin grupo", "url": "http://example.com/live/3.ts", "group": "Deportes", "tvgId": "x", "logo": "" },
+      { "name": "Solo tvg-name", "url": "http://example.com/live/4.ts", "group": "", "tvgId": "", "logo": "" },
+      { "name": "http://example.com/sin-extinf.mp4", "url": "http://example.com/sin-extinf.mp4", "group": "", "tvgId": "", "logo": "" }
+    ]
+  },
+
+  "channelName": [
+    { "in": "La 1 HD", "out": "la1" },
+    { "in": "Antena 3 FHD", "out": "antena3" },
+    { "in": "Cuatro HD HEVC", "out": "cuatro" },
+    { "in": "Canal Sur Andalucía", "out": "canalsurandalucia" },
+    { "in": "TELECINCO", "out": "telecinco" },
+    { "in": "HD", "out": "hd" }
+  ],
+
+  "version": [
+    { "in": "v1.2.0", "out": [1, 2, 0] },
+    { "in": "1.2", "out": [1, 2, 0] },
+    { "in": "Umbra 1.3.1", "out": [1, 3, 1] },
+    { "in": "v1.10.3", "out": [1, 10, 3] },
+    { "in": "sin número", "out": null },
+    { "in": "", "out": null }
+  ]
+}

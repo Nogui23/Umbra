@@ -69,9 +69,14 @@ class MainActivity : AppCompatActivity() {
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) reportKeyboard(insets.getInsets(android.view.WindowInsets.Type.ime()).bottom)
             else reportKeyboard(null)
+            reportSafeArea(insets)
             v.onApplyWindowInsets(insets)
         }
-        root.viewTreeObserver.addOnGlobalLayoutListener { reportKeyboard(null) }
+        root.viewTreeObserver.addOnGlobalLayoutListener {
+            reportKeyboard(null)
+            // Fire OS 5 (Android 5.1) has no rootWindowInsets: it only gets the insets of the listener above.
+            if (Build.VERSION.SDK_INT >= 23) reportSafeArea(root.rootWindowInsets)
+        }
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         with(web.settings) {
@@ -271,6 +276,44 @@ class MainActivity : AppCompatActivity() {
         keyboardFraction = fraction
         imeShown = fraction > 0f
         if (pageReady) emit("ime", JSONObject().put("fraction", fraction.toDouble()))
+    }
+
+    /**
+     * Size of the WebView and the part of it hidden by the system bars or the camera cutout, in screen pixels:
+     * { width, height, left, top, right, bottom }. Phones draw the app under the cutout or behind a navigation bar
+     * that did not hide (Xiaomi, among others), and the page cannot tell; it fits the interface inside. The keyboard
+     * does not count (see reportKeyboard). TV and tablets: usually all 0.
+     */
+    @Volatile
+    var safeArea: String = "{}"
+        private set
+
+    private fun reportSafeArea(insets: android.view.WindowInsets?) {
+        val w = web.width
+        val h = web.height
+        if (w <= 0 || h <= 0) return
+        var l = 0; var t = 0; var r = 0; var b = 0
+        if (insets != null) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                l = bars.left; t = bars.top; r = bars.right; b = bars.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                run { l = insets.systemWindowInsetLeft; t = insets.systemWindowInsetTop; r = insets.systemWindowInsetRight; b = insets.systemWindowInsetBottom }
+                // Before Android 11 a keyboard can be counted in the bottom inset: it is handled apart.
+                if (imeShown) b = 0
+                if (Build.VERSION.SDK_INT >= 28) insets.displayCutout?.let { c ->
+                    l = maxOf(l, c.safeInsetLeft); t = maxOf(t, c.safeInsetTop); r = maxOf(r, c.safeInsetRight); b = maxOf(b, c.safeInsetBottom)
+                }
+            }
+        }
+        // Nothing sensible covers more than a third of a side.
+        l = l.coerceIn(0, w / 3); r = r.coerceIn(0, w / 3); t = t.coerceIn(0, h / 3); b = b.coerceIn(0, h / 3)
+        val json = JSONObject().put("width", w).put("height", h).put("left", l).put("top", t).put("right", r).put("bottom", b).toString()
+        if (json == safeArea) return
+        safeArea = json
+        AppLog.write("app", "Zona visible $json")
+        emit("safearea", JSONObject(json))
     }
 
     private fun imeVisible(): Boolean {

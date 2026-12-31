@@ -1,8 +1,10 @@
 package io.github.nogui23.umbra
 
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.annotation.RequiresApi
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -17,6 +19,7 @@ object Secret {
     private const val ALIAS = "umbra.accounts.v1"
     private const val PREFIX = "k1:"
 
+    @RequiresApi(23)
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
@@ -33,7 +36,7 @@ object Secret {
     fun protect(value: String): String {
         if (value.isEmpty()) return ""
         // Fire OS 5 (Android 5.1) has no AES keys in the Keystore: kept in the app's private storage, as on Tizen.
-        if (android.os.Build.VERSION.SDK_INT < 23) return value
+        if (Build.VERSION.SDK_INT < 23) return value
         return try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -49,6 +52,8 @@ object Secret {
     @Synchronized
     fun unprotect(value: String): String {
         if (!value.startsWith(PREFIX)) return value
+        // Encrypted on Android 6 or later: the key does not exist on an older system.
+        if (Build.VERSION.SDK_INT < 23) return ""
         return try {
             val data = Base64.decode(value.substring(PREFIX.length), Base64.NO_WRAP)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")

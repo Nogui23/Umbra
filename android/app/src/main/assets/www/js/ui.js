@@ -147,11 +147,14 @@
     // ----- Scale: the interface is laid out for 1920×1080, which is what the TV gives a web app -----
 
     ui.scale = 1;
+    ui.width = 1920;          // size of the layout: 1920×1080 but on phones
+    ui.height = 1080;
+    ui.phone = false;
 
     var onTv = !!(U.native && U.native.available);
     var fitWidth = 0;
     var fitHeight = 1080;
-    var fitTop = 0;           // empty band above the interface, in window pixels (screens that are not 16:9)
+    var fitBottom = 0;        // window pixels between the bottom of the interface and the bottom of the window
 
     function typing() {
         var a = document.activeElement;
@@ -159,26 +162,86 @@
     }
 
     /**
-     * Scales the 1920×1080 interface to the window and centres it (tablets are 16:10, phones 20:9: the spare
-     * space is split on both sides). It is measured again whenever the window changes size (the window settling
-     * in landscape after start, the system bars hiding, split screen on a tablet), except when the on-screen
-     * keyboard makes it shorter: the interface must not shrink to fit the space above it.
+     * The window, in page pixels, and the part of it that cannot be seen: { w, h, left, top, right, bottom }.
+     * Android: the app measures the WebView and what the system bars and the camera cutout hide of it (phones draw
+     * the app under the cutout, and some leave the navigation bar over it: Xiaomi). The page may still have the size
+     * of a moment ago, so the smaller of both is taken. TV and tablets: the whole window, nothing hidden.
+     */
+    function viewport() {
+        var v = {
+            w: window.innerWidth || document.documentElement.clientWidth,
+            h: window.innerHeight || document.documentElement.clientHeight,
+            left: 0, top: 0, right: 0, bottom: 0,
+        };
+        var area = onTv ? U.native.json('safeArea', [], null) : null;
+        var dpr = window.devicePixelRatio || 1;
+        if (area && area.width > 0 && area.height > 0) {
+            v.w = Math.min(v.w || Infinity, area.width / dpr);
+            v.h = Math.min(v.h || Infinity, area.height / dpr);
+            ['left', 'top', 'right', 'bottom'].forEach(function (k) { v[k] = Math.max(0, (area[k] || 0) / dpr); });
+        }
+        return v;
+    }
+
+    // Phones: page pixels per layout pixel, and the smallest layout css/phone.css is written for. The narrow side of
+    // a phone is below 530 page pixels; the smallest TV page is 540 high and tablets start at 600.
+    var PHONE_SCALE = 0.6, PHONE_MIN_WIDTH = 1060, PHONE_MIN_HEIGHT = 600, PHONE_BELOW = 530;
+    var isTv = onTv && U.native.info().tv === true;
+
+    /**
+     * Size of the layout for a visible area of aw × ah pixels. On a phone 1920×1080 would leave 8-pixel texts and
+     * bands at the sides, so it gets a smaller layout with the shape of its screen (class «phone»: css/phone.css).
+     */
+    function layoutFor(v, aw, ah) {
+        if (!onTv || isTv || Math.min(v.w, v.h) >= PHONE_BELOW || aw < ah * 1.3) return { w: 1920, h: 1080, phone: false };
+        var s = Math.min(PHONE_SCALE, aw / PHONE_MIN_WIDTH, ah / PHONE_MIN_HEIGHT);
+        return { w: Math.round(aw / s), h: Math.round(ah / s), phone: true };
+    }
+
+    function applyLayout(root, size) {
+        if (size.w === ui.width && size.h === ui.height && size.phone === ui.phone) return;
+        ui.width = size.w;
+        ui.height = size.h;
+        ui.phone = size.phone;
+        root.classList.toggle('phone', size.phone);
+        root.style.width = size.phone ? size.w + 'px' : '';
+        root.style.height = size.phone ? size.h + 'px' : '';
+        // The lists place their rows by hand: how many fit has changed.
+        Array.prototype.forEach.call(root.querySelectorAll('.vlist'), function (el) { if (el._vlist) el._vlist.refresh(); });
+    }
+
+    /**
+     * Scales the interface (1920×1080, or the layout of a phone) to the visible part of the window and centres it there (tablets are 16:10,
+     * phones 20:9: the spare space is split on both sides). It is measured again whenever the window changes size
+     * (the window settling in landscape after start, the system bars hiding, split screen on a tablet), except while
+     * typing: the on-screen keyboard (and the navigation bar that comes with it) must not make the interface shrink.
      */
     ui.fit = function () {
         var root = document.getElementById('root');
-        var w = window.innerWidth || document.documentElement.clientWidth;
-        var ht = window.innerHeight || document.documentElement.clientHeight;
-        if (!w || !ht) return;
-        if (onTv && fitWidth && w === fitWidth && ht < fitHeight && typing()) return;
-        fitWidth = w;
-        fitHeight = ht;
-        var s = Math.min(w / 1920, ht / 1080);
+        var v = viewport();
+        if (!v.w || !v.h) return;
+        if (onTv && fitWidth && Math.abs(v.w - fitWidth) < 1 && typing()) return;
+        fitWidth = v.w;
+        fitHeight = v.h;
+        var aw = Math.max(1, v.w - v.left - v.right), ah = Math.max(1, v.h - v.top - v.bottom);
+        var size = layoutFor(v, aw, ah);
+        var s = Math.min(aw / size.w, ah / size.h);
         if (!isFinite(s) || s <= 0 || Math.abs(s - 1) < 0.01) s = 1;
         ui.scale = s;
-        var x = Math.max(0, Math.round((w - 1920 * s) / 2));
-        fitTop = Math.max(0, Math.round((ht - 1080 * s) / 2));
-        root.style.transform = (x || fitTop ? 'translate(' + x + 'px,' + fitTop + 'px) ' : '') + (s === 1 ? '' : 'scale(' + s + ')');
+        var x = Math.max(0, Math.round(v.left + (aw - size.w * s) / 2));
+        var y = Math.max(0, Math.round(v.top + (ah - size.h * s) / 2));
+        fitBottom = Math.max(0, v.h - y - size.h * s);
+        root.style.transform = (x || y ? 'translate(' + x + 'px,' + y + 'px) ' : '') + (s === 1 ? '' : 'scale(' + s + ')');
+        applyLayout(root, size);
     };
+
+    var refit = 0;
+    /** Fits now and once more a moment later: some WebViews report the new size of the window late. */
+    function fitSoon() {
+        ui.fit();
+        clearTimeout(refit);
+        refit = setTimeout(ui.fit, 300);
+    }
 
     // ----- Focus -----
 
@@ -492,11 +555,18 @@
                 return;
             }
             if (!t.classList || t.classList.contains('scroll-y') || t.classList.contains('scroll-x') || t.classList.contains('vlist')) return;
+            // On a phone the side bar and the profiles scroll too when they do not fit (css/phone.css).
+            if (ui.phone && /auto|scroll/.test(getComputedStyle(t).overflowY)) return;
             if (t.scrollTop) t.scrollTop = 0;
             if (t.scrollLeft) t.scrollLeft = 0;
         }, true);
-        window.addEventListener('resize', ui.fit);
-        ui.fit();
+        window.addEventListener('resize', fitSoon);
+        if (onTv) {
+            U.native.on('safearea', fitSoon);
+            // What changed while typing (the keyboard closed, the phone turned) is applied when the text box is left.
+            document.addEventListener('focusout', function () { setTimeout(ui.fit, 0); });
+        }
+        fitSoon();
         if (U.native) U.native.on('key', function (k) { ui.nativeKey(k.name, k.down, k.repeat); });
     };
 
@@ -662,7 +732,7 @@
 
     // ----- On-screen keyboard (Android): the text box being typed in stays above it -----
 
-    var keyboardCovers = 0;   // height of the keyboard, in layout pixels (of 1080)
+    var keyboardCovers = 0;   // height of the keyboard, in layout pixels (of ui.height)
     var lifted = 0;
 
     function liftAboveKeyboard() {
@@ -674,7 +744,7 @@
             // Measured from the layer itself, so that a lift still moving does not count.
             var box = (a.closest('.field') || a).getBoundingClientRect(), base = layers.getBoundingClientRect().top;
             var top = (box.top - base) / ui.scale, bottom = (box.bottom - base) / ui.scale;
-            var limit = 1080 - keyboardCovers - 32;
+            var limit = ui.height - keyboardCovers - 32;
             // Just enough to show the whole box, never above the top of the screen.
             if (bottom > limit) shift = Math.max(0, Math.min(bottom - limit, top - 24));
         }
@@ -686,8 +756,8 @@
     if (U.native && U.native.available) {
         U.native.on('ime', function (e) {
             var fraction = e && e.fraction > 0 ? e.fraction : 0;
-            // The keyboard is measured from the bottom of the window; the interface ends fitTop above it.
-            keyboardCovers = fraction > 0 ? Math.max(0, fraction * fitHeight - fitTop) / ui.scale : 0;
+            // The keyboard is measured from the bottom of the window; the interface ends fitBottom above it.
+            keyboardCovers = fraction > 0 ? Math.max(0, fraction * fitHeight - fitBottom) / ui.scale : 0;
             liftAboveKeyboard();
         });
         document.addEventListener('focusin', function () { setTimeout(liftAboveKeyboard, 0); });

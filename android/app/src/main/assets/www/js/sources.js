@@ -933,6 +933,7 @@
     U.M3uSource = M3uSource;
     U.XmltvEpg = XmltvEpg;
     U.parseM3u = parseM3u;
+    XmltvEpg.normalizeName = normalizeName;
 
     U.createSource = function (account, settings) {
         return account.type === 'xtream' ? new XtreamSource(account, settings) : new M3uSource(account, settings);

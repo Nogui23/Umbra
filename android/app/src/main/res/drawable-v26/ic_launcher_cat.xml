@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Umbra's cat, inside the 66 dp every launcher shows. The eyes are holes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="26.5" android:translateY="27.3" android:scaleX="0.55" android:scaleY="0.55">
+        <path android:fillColor="#F5F5F7" android:fillType="evenOdd"
+            android:pathData="M14 13Q15 7 21 10L38 21Q50 18 62 21L79 10Q85 7 86 13L88 50A38 38 0 0 1 12 50ZM23 50H45A11 11 0 0 1 23 50ZM55 50H77A11 11 0 0 1 55 50Z" />
+    </group>
+</vector>

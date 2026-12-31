@@ -1,11 +1,12 @@
 <Project>
   <!--
     Version of Umbra, shared by every project. To publish a new one:
+      0. run .\test.ps1 -Device (with the Android emulator open): everything must pass,
       1. change it here (major.minor.patch),
       2. move the «Sin publicar» notes of CHANGELOG.md under the new number, with the date,
       3. commit and tag it: git tag -a vX.Y.Z -m "Umbra X.Y.Z"
   -->
   <PropertyGroup>
-    <Version>1.3.1</Version>
+    <Version>1.4.0</Version>
   </PropertyGroup>
 </Project>

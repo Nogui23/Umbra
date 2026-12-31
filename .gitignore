@@ -58,3 +58,8 @@ nunit-*.xml
 
 # Instalador compilado
 installer/output/
+
+# Tests de la interfaz web
+node_modules/
+tests/android/out/
+tests/windows/out/

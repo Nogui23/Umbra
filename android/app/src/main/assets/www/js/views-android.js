@@ -373,6 +373,8 @@
 
     U.updates = {
         latest: null,
+        parseVersion: parseVersion,
+        newer: newer,
 
         /** Asks GitHub for the latest version. Resolves with { version, notes, apk } when it is newer, else null. */
         check: async function () {

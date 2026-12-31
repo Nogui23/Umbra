@@ -9,6 +9,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Umbra.Core", "src\Umbra.Cor
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Umbra.App", "src\Umbra.App\Umbra.App.csproj", "{0B7AF19B-922F-47DE-96A3-6F534A05AD21}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{2798A781-DCEF-4600-A941-26A81CB9E2DF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Umbra.Core.Tests", "tests\Umbra.Core.Tests\Umbra.Core.Tests.csproj", "{7318776A-1224-4983-B6C9-DB8D27024F31}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,6 +27,10 @@ Global
 		{0B7AF19B-922F-47DE-96A3-6F534A05AD21}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0B7AF19B-922F-47DE-96A3-6F534A05AD21}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0B7AF19B-922F-47DE-96A3-6F534A05AD21}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7318776A-1224-4983-B6C9-DB8D27024F31}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7318776A-1224-4983-B6C9-DB8D27024F31}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7318776A-1224-4983-B6C9-DB8D27024F31}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7318776A-1224-4983-B6C9-DB8D27024F31}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -30,5 +38,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{DC099992-A138-43A0-AAB6-271640C6565C} = {50124F58-A29C-46E9-B6DB-DCD42E2D72E0}
 		{0B7AF19B-922F-47DE-96A3-6F534A05AD21} = {50124F58-A29C-46E9-B6DB-DCD42E2D72E0}
+		{7318776A-1224-4983-B6C9-DB8D27024F31} = {2798A781-DCEF-4600-A941-26A81CB9E2DF}
 	EndGlobalSection
 EndGlobal

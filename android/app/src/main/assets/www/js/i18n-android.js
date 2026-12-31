@@ -10,6 +10,8 @@
         'Carpeta o NAS': 'Folder or NAS',
         'Añade tu contenido': 'Add your content',
         '¿Qué quieres ver?': 'What do you want to watch?',
+        'Tus datos se guardan solo en este dispositivo.': 'Your details are stored on this device only.',
+        'Mantén pulsada una película o serie para quitarla.': 'Touch and hold a movie or series to remove it.',
         'Pulsa OK sobre un campo para escribir. Tus datos se guardan solo en este dispositivo.': 'Press OK on a field to type. Your details are stored on this device only.',
         'La cuenta se quitará de este dispositivo junto con sus favoritos y su progreso.': 'The account will be removed from this device along with its favourites and progress.',
         'Rellena la dirección del servidor y el usuario.': 'Fill in the server address and the username.',

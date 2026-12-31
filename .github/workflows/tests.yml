@@ -1,0 +1,128 @@
+# Quality checks of Umbra on every push and pull request: the same as test.ps1 -Device on a PC.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (.NET)
+    runs-on: windows-latest
+    env:
+      # The simulated Jellyfin (tests/jellyfin/fake-server.mjs): GitHub cannot reach a server at home.
+      JELLYFIN_URL: http://localhost:8097
+      JELLYFIN_USER: prueba
+      JELLYFIN_PASSWORD: clave
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compilar la solución
+        run: dotnet build Umbra.sln -c Debug --nologo
+      - name: Arrancar el Jellyfin simulado
+        run: Start-Process node -ArgumentList 'tests/jellyfin/fake-server.mjs', '8097' -WindowStyle Hidden
+      - name: Tests del núcleo, las traducciones y Jellyfin
+        run: dotnet test tests/Umbra.Core.Tests -c Debug --no-build --nologo --logger "console;verbosity=normal"
+      - name: La app entera con Jellyfin (pantallas y reproducción)
+        run: ./tests/windows/jellyfin.ps1
+      - name: Guardar las capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-windows
+          path: tests/windows/out/jellyfin/
+          if-no-files-found: ignore
+
+  web:
+    name: Interfaz web (Android / Fire TV / Samsung TV)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Arranque, pantallas, sintaxis ES2017, traducciones y casos compartidos
+        run: npm test
+
+  android:
+    name: Android (compilación y lint)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar la APK de depuración y pasar lint
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug lintDebug --console=plain
+      - name: Guardar el informe de lint
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint
+          path: android/app/build/reports/lint-results-debug.*
+
+  device:
+    name: Android en el emulador (móvil, tablet, TV y Jellyfin)
+    needs: [android, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar la APK de depuración
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain
+      - name: Activar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Probar la interfaz en el emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          script: |
+            node tests/android/device-layout.mjs
+            node tests/android/jellyfin.mjs --simulado
+      - name: Guardar las capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-android
+          path: tests/android/out/
+          if-no-files-found: ignore

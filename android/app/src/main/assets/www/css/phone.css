@@ -1,0 +1,231 @@
+/*
+ * Umbra on a phone (held sideways). ui.fit() puts the class «phone» on #root and gives it the shape of the screen:
+ * one layout pixel is 0.6 page pixels, so 20px is a 12-pixel text and 74px a 44-pixel button. The layout is about
+ * 1100–1600 px wide and 600–870 px high, so nothing here may count on 1920×1080. TVs and tablets never use this file.
+ * Same rules as app.css: written for old WebViews (no flex gap).
+ */
+
+/* ---------- The whole screen ---------- */
+
+.phone #layers, .phone #layers > *, .phone .p-dim, .phone .p-video, .phone .p-osd,
+.phone .backdrop, .phone .detail-shade { width: 100%; height: 100%; }
+
+.phone h1 { font-size: 42px; }
+.phone h3 { margin-top: 24px; }
+.phone .hint { display: none; }     /* speaks of the remote's OK button, and its room is needed */
+.phone #toast { bottom: 40px; max-width: 90%; }
+.video .phone #toast { bottom: 190px; }      /* above the options of the player */
+
+/* ---------- Nothing under 12 pixels to read, nothing under 44 to touch ---------- */
+
+.phone .shelf-hint, .phone .field label, .phone .poster-fav, .phone .poster-rating, .phone .poster-note, .phone .poster-sub,
+.phone .p-badge, .phone .p-btn, .phone .episode-dl { font-size: 20px; }
+
+.phone .btn, .phone .col-head .btn, .phone .detail-card .btn { height: 76px; border-radius: 38px; }
+.phone .btn { padding: 0 26px; margin-right: 12px; }
+.phone .pill { height: 74px; border-radius: 37px; }
+.phone .link { display: flex; align-items: center; height: 74px; border-radius: 37px; }
+.phone .choice { min-height: 76px; }
+.phone .col-head .field { min-height: 74px; }
+
+/* ---------- Side bar: icon over name; it scrolls when the screen is short ---------- */
+
+.phone .sidebar { width: 136px; height: 100%; padding: 10px 8px 60px; overflow-x: hidden; overflow-y: auto;
+    -webkit-mask-image: linear-gradient(to top, transparent, #000 90px);     /* there is more below */
+}
+.phone .sidebar .brand, .phone .side-clock { display: none; }
+.phone .nav-item {
+    flex-direction: column; justify-content: center;
+    height: 80px; padding: 0 2px; margin-bottom: 4px;
+    font-size: 20px; line-height: 24px;
+}
+.phone .nav-item .icon { width: 32px; height: 32px; margin: 0 0 4px; }
+.phone .nav-item.profile-item { margin-bottom: 4px; }
+.phone .nav-item.profile-item .avatar { width: 38px; height: 38px; margin: 0 0 2px; }
+.phone .nav-item.profile-item span:last-child { max-width: 100%; }
+
+.phone .content { left: 136px; right: 0; width: auto; height: 100%; }
+.phone .view { width: 100%; height: 100%; padding: 26px 36px 30px; }
+.phone .library-page > .view, .phone .library-view.full { width: 100%; padding-left: 44px; padding-right: 44px; }
+
+/* ---------- Home ---------- */
+
+.phone .tiles { margin: 20px 0 0; }
+.phone .tile { position: relative; flex: 1 1 0; width: 0; height: 116px; margin-right: 16px; padding: 20px 16px 0 82px; border-radius: 20px; }
+.phone .tile:last-child { margin-right: 0; }
+.phone .tile .icon { position: absolute; left: 22px; top: 37px; width: 42px; height: 42px; }
+.phone .tile-title { margin-top: 0; font-size: 28px; }
+.phone .shelf { margin-top: 20px; }
+.phone .conn-pill { margin-top: 4px; }
+
+/* ---------- Live TV and catalogue ---------- */
+
+.phone .view.live, .phone .view.browser { padding: 14px 20px 14px 18px; }
+.phone .col-head, .phone .col-cats h1 { height: 76px; margin-bottom: 8px; }
+.phone .col-cats h1 { line-height: 76px; font-size: 34px; padding-left: 22px; }
+.phone .col-cats { width: 25%; min-width: 250px; margin-right: 14px; }
+.phone .browser .col-cats { width: 22%; }
+.phone .col-cats .row { padding: 0 14px; }
+.phone .col-channels { flex: 1 1 0; width: 0; margin-right: 16px; }
+.phone .col-channels .row { padding: 0 12px; }
+.phone .col-channels .row-num { width: 50px; }
+.phone .channel-row { font-size: 25px; }
+.phone .channel-row .pic.logo { width: 76px; height: 52px; margin-right: 16px; }
+.phone .col-channels .col-head .field { width: 58%; }
+.phone .col-detail { flex: 0 0 auto; width: 37%; }
+
+.phone .detail-card { padding: 16px 18px; }
+.phone .detail-card h3 { display: none; }
+.phone .detail-logo { width: 104px; margin-right: 16px; }
+.phone .detail-logo .pic.logo-big { height: 70px; }
+.phone .detail-name { font-size: 28px; }
+.phone .detail-card .actions { flex-wrap: nowrap; margin: 14px 0 10px; }
+.phone .detail-card .actions .btn { margin-bottom: 0; }
+.phone .detail-card .actions .btn.primary { flex: 1 1 auto; justify-content: center; }
+/* The favourite is only its star; the notice at the bottom says what it did. */
+.phone .detail-card .actions .btn + .btn { width: 76px; padding: 0; margin-right: 0; justify-content: center; }
+.phone .detail-card .actions .btn + .btn .icon { margin: 0; width: 32px; height: 32px; }
+.phone .detail-card .actions .btn + .btn span { display: none; }
+.phone .detail-card .actions .btn.on .icon { fill: #FF9F0A; }
+.phone .detail-card .epg-row { padding: 0 8px; }
+.phone .detail-card .epg-time { width: 74px; }
+.phone .epg-progress { left: 82px; right: 8px; }
+.phone .program-box { height: 146px; margin-top: 8px; padding-top: 8px; }
+.phone .program-desc { margin-top: 4px; line-height: 27px; max-height: 54px; -webkit-line-clamp: 2; }
+.phone .program-hint { display: none; }
+
+/* 16:9 and small phones: the names of the channels need the room of their number and of the counts. */
+@media (max-width: 800px) {
+    .phone .live .col-cats { width: 22%; min-width: 190px; margin-right: 8px; }
+    .phone .live .col-cats h1 { font-size: 28px; padding-left: 14px; }
+    .phone .live .row-count, .phone .live .channel-row .row-num, .phone .live .channel-row .row-tag { display: none; }
+    .phone .live .channel-row .pic.logo { width: 66px; margin-right: 12px; }
+    .phone .live .col-head .sub { display: none; }
+    .phone .live .col-channels .col-head .field { width: 100%; }
+    .phone .live .col-channels { margin-right: 10px; }
+    .phone .live .col-detail { width: 34%; }
+}
+
+/* ---------- Movie and series pages ---------- */
+
+.phone .detail-body { padding: 36px 52px 20px; min-height: 0; }
+.phone .detail-poster { margin-right: 40px; }
+.phone .pic.poster-big { width: 260px; height: 390px; }
+.phone .detail-title {
+    font-size: 44px; line-height: 1.25; margin-bottom: 4px; overflow: hidden;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.phone .detail-info .actions { flex-wrap: wrap; margin: 16px 0 4px; }
+.phone .detail-info .actions .btn { margin-bottom: 12px; }
+.phone .plot { line-height: 34px; max-height: none; }
+.phone .fact-label { width: 130px; }
+.phone .detail-episodes { padding: 0 52px 40px; }
+
+/* ---------- Downloads, search, account and settings ---------- */
+
+.phone .library-head h1 { white-space: nowrap; }
+.phone .library-view .empty, .phone .downloads-view .empty { margin-top: 40px; padding-top: 20px; }
+.phone .search-field { width: 100%; max-width: 900px; margin-top: 6px; }
+.phone .figure { flex: 1 1 0; width: 0; margin-right: 16px; padding: 16px 20px; }
+.phone .figure:last-child { margin-right: 0; }
+
+/* ---------- Sign-in and profiles ---------- */
+
+.phone .login-card { max-width: calc(100% - 72px); max-height: calc(100% - 24px); display: flex; flex-direction: column; }
+.phone .login-card > * { flex: 0 0 auto; }
+.phone .login-card .brand, .phone .profiles-card .brand { display: none; }
+.phone .login-card .accounts { flex: 0 1 auto; min-height: 0; max-height: none; }
+.phone .login-card .actions { margin: 14px 0; }
+.phone .login .pills .pill { padding: 0 20px; margin-right: 8px; }
+
+/* The form fits without scrolling: fields in two columns, and the buttons beside the title, where the keyboard never
+   covers them. An error shows right under the kinds of list. */
+.phone .login-card.scroll-y { width: 1400px; flex-flow: row wrap; align-content: flex-start; justify-content: space-between; padding: 8px 14px; }
+.phone .login-card.scroll-y > * { width: 100%; order: 3; }
+.phone .login-card.scroll-y > h1 { order: 0; margin-bottom: 2px; }
+.phone .login-card.scroll-y > .note { order: 0; margin: 0 0 14px; }
+.phone .login-card.scroll-y > .pills { order: 0; margin: 0; }
+.phone .login-card.scroll-y > .error-box { order: 1; margin: 0 0 12px; padding: 10px 20px; }
+.phone .login-card.scroll-y > .field { width: calc(50% - 7px); order: 2; }
+.phone .login-card.scroll-y > .field-row { order: 2; }
+.phone .login-card.scroll-y > .note.small, .phone .login-card.scroll-y > .note.wait { order: 3; margin: 2px 0 0; }
+.phone .login-card.scroll-y > .actions { position: absolute; right: 14px; top: 8px; width: auto; margin: 0; }
+.phone .login-card.scroll-y > .actions .btn:last-child { margin-right: 0; }
+.phone .login-card.scroll-y { position: relative; }
+.phone .field label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.phone .profiles { overflow-y: auto; }
+.phone .profiles-card { max-width: calc(100% - 72px); margin: auto; padding: 16px 0; }
+.phone .profiles-card h1 { font-size: 42px; }
+.phone .profile-tiles { margin: 16px 0 0; }
+.phone .profile-tile { width: 200px; margin-bottom: 8px; padding: 12px 8px; }
+.phone .profile-tile .avatar.huge, .phone .profile-edit { width: 140px; height: 140px; }
+.phone .profile-edit { margin-left: -70px; }
+.phone .profile-name { margin-top: 12px; font-size: 26px; }
+.phone .profiles-card .actions { margin: 12px 0; }
+.phone .profiles-card.edit .profile-circle { margin: 6px 0 12px; }
+.phone .profiles-card.edit .avatar.huge { width: 110px; height: 110px; font-size: 48px; }
+
+/* ---------- Dialogs: as high as the screen at most; what scrolls is their list ---------- */
+
+.phone .sheet {
+    display: flex; flex-direction: column;
+    max-width: calc(100% - 72px); max-height: calc(100% - 28px); padding: 24px 34px;
+}
+.phone .sheet > * { flex: 0 0 auto; }
+.phone .sheet > .scroll-y { flex: 0 1 auto; min-height: 0; max-height: none; }
+.phone .sheet-title { font-size: 32px; }
+.phone .sheet .choices { margin-top: 14px; }
+.phone .sheet .notes { margin-top: 14px; }
+.phone .sheet-actions, .phone .sheet .notes ~ .sheet-actions, .phone .notes + .sheet-actions { margin-top: 20px; }
+.phone .pin { margin-top: 12px; }
+.phone .pin-dots { margin-bottom: 10px; }
+.phone .pin-key { height: 76px; margin: 5px 8px; }
+
+/* ---------- Player: what is used most, big and in the middle; the options in a row at the bottom ---------- */
+
+.phone .p-top { width: 100%; height: 170px; padding: 26px 44px 0; }
+.phone .p-titles { max-width: 82%; }
+.phone .p-title { font-size: 34px; }
+.phone .p-clock { font-size: 28px; }
+.phone .p-bottom {
+    top: 0; width: 100%; padding: 0 44px 14px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0.25));
+}
+.phone .p-seek, .phone .p-live { height: 74px; margin-bottom: 4px; flex: 0 0 auto; }
+.phone .p-time { min-width: 90px; }
+.phone .p-seek .bar { height: 12px; border-radius: 6px; }
+.phone .p-seek.dragging .bar { height: 20px; border-radius: 10px; }
+.phone .p-buttons { flex: 0 0 auto; justify-content: space-between; }
+.phone .p-gap { display: none; }
+.phone .p-btn { min-width: 100px; height: 82px; padding: 0 8px; margin: 0; }
+
+.phone .p-prev, .phone .p-rewind, .phone .p-play, .phone .p-forward, .phone .p-next {
+    position: absolute; left: 50%; top: 50%; width: 116px; min-width: 0; height: 116px; margin: -74px 0 0 -58px;
+    border-radius: 58px;
+}
+.phone .p-prev .icon, .phone .p-rewind .icon, .phone .p-forward .icon, .phone .p-next .icon { width: 46px; height: 46px; }
+.phone .p-play { width: 132px; height: 132px; margin: -82px 0 0 -66px; border-radius: 66px; }
+.phone .p-play .icon { width: 64px; height: 64px; }
+.phone .p-prev { margin-left: -408px; }
+.phone .p-rewind { margin-left: -228px; }
+.phone .p-forward { margin-left: 112px; }
+.phone .p-next { margin-left: 292px; }
+
+/* The big play button already says it is paused. */
+.phone .p-paused.show { display: none; }
+
+/* «Cargando…» and errors take the place of the play button, between the previous and next ones. */
+.phone .p-status {
+    left: 50%; top: 50%; width: 560px; margin-left: -280px; padding: 22px;
+    transform: translateY(-58%); z-index: 1;
+}
+.phone .p-status-text { margin: 14px 0; font-size: 26px; }
+.phone .p-status.show ~ .p-osd .p-play, .phone .p-status.show ~ .p-osd .p-rewind,
+.phone .p-status.show ~ .p-osd .p-forward { visibility: hidden; }
+
+.phone .p-caption { left: 8%; bottom: 60px; width: 84%; font-size: 40px; }
+.phone .p-number { right: 44px; top: 90px; }
+.phone .p-channels { width: 600px; height: 100%; padding: 20px 20px 16px; z-index: 2; background: rgba(8, 8, 10, 0.98); }
+.phone .p-channels-title { margin-bottom: 10px; font-size: 30px; }

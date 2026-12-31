@@ -26,19 +26,9 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
-                    <!-- Brand mark: an eclipse, the same shape as the app icon -->
-                    <Path Width="26" Height="26" Fill="White" Stretch="None" VerticalAlignment="Center">
-                        <Path.Data>
-                            <CombinedGeometry GeometryCombineMode="Exclude">
-                                <CombinedGeometry.Geometry1>
-                                    <EllipseGeometry Center="13,13" RadiusX="13" RadiusY="13"/>
-                                </CombinedGeometry.Geometry1>
-                                <CombinedGeometry.Geometry2>
-                                    <EllipseGeometry Center="18.8,8.5" RadiusX="11.5" RadiusY="11.5"/>
-                                </CombinedGeometry.Geometry2>
-                            </CombinedGeometry>
-                        </Path.Data>
-                    </Path>
+                    <!-- Brand mark: the cat of the app icon. The eyes are holes -->
+                    <Path Width="25" Height="26" Fill="White" Stretch="Uniform" VerticalAlignment="Center"
+                          Data="F0 M14,13 Q15,7 21,10 L38,21 Q50,18 62,21 L79,10 Q85,7 86,13 L88,50 A38,38 0 0 1 12,50 Z M23,50 H45 A11,11 0 0 1 23,50 Z M55,50 H77 A11,11 0 0 1 55,50 Z"/>
                     <TextBlock x:Name="BrandText" Text="Umbra" FontFamily="{StaticResource DisplayFont}" FontSize="17.5"
                                FontWeight="SemiBold" Margin="12,0,0,1" VerticalAlignment="Center"/>
                 </StackPanel>

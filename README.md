@@ -6,7 +6,7 @@ Native IPTV and media player for Windows (WPF + VLC). Sign in with your **Xtream
 
 > Umbra is only a player. It does not provide any channels or content; you need your own IPTV subscription or playlist.
 
-**Fire TV / Android TV**: there is also an Android version with the same features, made for the remote (`Umbra-<version>-release.apk` in [Releases](https://github.com/Nogui23/Umbra/releases/latest)). See [android/README.md](android/README.md#english).
+**Fire TV / Android TV / phones**: there is also an Android version with the same features, made for the remote and, on phones and tablets, for touch (`Umbra-<version>-release.apk` in [Releases](https://github.com/Nogui23/Umbra/releases/latest)). See [android/README.md](android/README.md#english).
 
 **Samsung TV (Tizen)**: there is a web version for Samsung TVs (2018 and later) with Xtream Codes, M3U, Jellyfin / Emby and Plex, played through the TV's own player; downloads, the library and folders / NAS are Android only. You package it and install it from your PC with your own Samsung certificate. See [tizen/README.md](tizen/README.md#english-short).
 
@@ -21,6 +21,7 @@ Native IPTV and media player for Windows (WPF + VLC). Sign in with your **Xtream
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Data and privacy](#data-and-privacy)
 - [Project structure](#project-structure)
+- [Tests](#tests)
 - [Self-test](#self-test)
 
 ## Download
@@ -28,7 +29,7 @@ Native IPTV and media player for Windows (WPF + VLC). Sign in with your **Xtream
 Get the latest version from [Releases](https://github.com/Nogui23/Umbra/releases/latest):
 
 - **Windows**: `Umbra-Setup-<version>.exe`. Run it and open Umbra from the Start menu. It needs the [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) (x64): if it is missing, Windows says so when Umbra opens and offers to download it. A copy installed this way updates itself (see [Features](#features)).
-- **Fire TV / Android TV**: `Umbra-<version>-release.apk`. How to install it: [android/README.md](android/README.md#english).
+- **Fire TV / Android TV / phones**: `Umbra-<version>-release.apk`. How to install it: [android/README.md](android/README.md#english).
 - **Samsung TV**: there is no ready-made file, because each package is signed for one's own TV. See [tizen/README.md](tizen/README.md#english-short).
 
 To build it yourself, read on.
@@ -169,8 +170,27 @@ Open `Umbra.sln` in Visual Studio 2022 (17.12 or later) with the **.NET desktop 
 - `installer/`: Inno Setup installer (`build.ps1` publishes the app and builds `Umbra-Setup-<version>.exe`).
 - `android/`: the Fire TV / Android TV app.
 - `tizen/`: the Samsung TV app.
+- `tests/`: quality checks of the three apps (see [Tests](#tests)).
 
 The version number is in `Directory.Build.props` and is shared by the three apps; [CHANGELOG.md](CHANGELOG.md) lists what changed in each one.
+
+## Tests
+
+`test.ps1` checks the three apps; run it before every release. GitHub runs the same on every push and pull request (`.github/workflows/tests.yml`), including the Android emulator.
+
+```powershell
+.\test.ps1            # Windows, web interface and Android build
+.\test.ps1 -Device    # also on the open Android emulator or connected device
+.\test.ps1 -Jellyfin  # also the whole Windows and Android apps against Jellyfin
+.\test.ps1 -Only web  # one part: windows, web, android, device or jellyfin
+```
+
+- **Windows** (`tests/Umbra.Core.Tests`, xUnit): Xtream, M3U, XMLTV guide, downloads, audio and subtitle languages, the English of every text of the app.
+- **Web interface** (`tests/web`, Node 22 + jsdom): the Android / Fire TV interface starts and fits every screen (TV, tablet, phone, camera cutout, navigation bar, on-screen keyboard); ES2017 syntax for old TVs; English of every text, also on Samsung TV.
+- **Android**: debug build and lint (for instance, calls missing on Android 5.1).
+- **Device** (`tests/android/device-layout.mjs`): the debug APK on the emulator at phone, tablet and TV sizes; screenshots in `tests/android/out`.
+- **Jellyfin** (`tests/jellyfin`, `tests/windows/jellyfin.ps1`, `tests/android/jellyfin.mjs`): signs in, loads the library, opens a movie and a series, shows the posters and plays a few seconds of a movie, in the Windows app and in the Android app. It uses `tests/jellyfin/fake-server.mjs`, a small server that answers like Jellyfin (also on GitHub). To use your own server, define `JELLYFIN_URL`, `JELLYFIN_USER` and `JELLYFIN_PASSWORD` and run `.\test.ps1 -Jellyfin`: the tests only read, never mark anything as watched, download nothing, and erase the account from the emulator afterwards.
+- `tests/fixtures/shared-cases.json`: cases that Windows and Android must answer the same way.
 
 ## Self-test
 
@@ -192,7 +212,7 @@ Reproductor IPTV y multimedia nativo para Windows (WPF + VLC). Entras con tus da
 
 > Umbra es solo un reproductor. No ofrece canales ni contenido; necesitas tu propia suscripción IPTV o lista.
 
-**Fire TV / Android TV**: también hay una versión para Android con las mismas funciones, pensada para el mando (`Umbra-<versión>-release.apk` en [Releases](https://github.com/Nogui23/Umbra/releases/latest)). Consulta [android/README.md](android/README.md).
+**Fire TV / Android TV / móviles**: también hay una versión para Android con las mismas funciones, pensada para el mando y, en móviles y tablets, para el dedo (`Umbra-<versión>-release.apk` en [Releases](https://github.com/Nogui23/Umbra/releases/latest)). Consulta [android/README.md](android/README.md).
 
 **Samsung TV (Tizen)**: hay una versión web para televisores Samsung (de 2018 en adelante) con Xtream Codes, M3U, Jellyfin / Emby y Plex, que usa el reproductor de la propia tele; las descargas, la biblioteca y las carpetas / NAS son solo de Android. Se empaqueta e instala desde el PC con tu propio certificado de Samsung. Consulta [tizen/README.md](tizen/README.md).
 
@@ -207,6 +227,7 @@ Reproductor IPTV y multimedia nativo para Windows (WPF + VLC). Entras con tus da
 - [Atajos](#atajos)
 - [Datos y privacidad](#datos-y-privacidad)
 - [Estructura del proyecto](#estructura-del-proyecto)
+- [Tests](#tests-1)
 - [Autoprueba](#autoprueba)
 
 ## Descarga
@@ -214,7 +235,7 @@ Reproductor IPTV y multimedia nativo para Windows (WPF + VLC). Entras con tus da
 Descarga la última versión de [Releases](https://github.com/Nogui23/Umbra/releases/latest):
 
 - **Windows**: `Umbra-Setup-<versión>.exe`. Ejecútalo y abre Umbra desde el menú Inicio. Necesita el [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0) (x64): si falta, Windows lo avisa al abrir Umbra y ofrece descargarlo. Una copia instalada así se actualiza sola (consulta [Funciones](#funciones)).
-- **Fire TV / Android TV**: `Umbra-<versión>-release.apk`. Cómo instalarla: [android/README.md](android/README.md).
+- **Fire TV / Android TV / móviles**: `Umbra-<versión>-release.apk`. Cómo instalarla: [android/README.md](android/README.md).
 - **Samsung TV**: no hay un archivo listo para descargar, porque cada paquete se firma para la tele de cada uno. Consulta [tizen/README.md](tizen/README.md).
 
 Para compilarla tú, sigue leyendo.
@@ -355,8 +376,27 @@ Abre `Umbra.sln` en Visual Studio 2022 (17.12 o posterior) con la carga de traba
 - `installer/`: instalador de Inno Setup (`build.ps1` publica la app y genera `Umbra-Setup-<versión>.exe`).
 - `android/`: la app para Fire TV / Android TV.
 - `tizen/`: la app para televisores Samsung.
+- `tests/`: pruebas de calidad de las tres apps (ver [Tests](#tests-1)).
 
 El número de versión está en `Directory.Build.props` y lo comparten las tres apps; [CHANGELOG.md](CHANGELOG.md) recoge qué cambia en cada una.
+
+## Tests
+
+`test.ps1` comprueba las tres apps; pásalo antes de cada versión. GitHub hace lo mismo en cada push y pull request (`.github/workflows/tests.yml`), también en el emulador de Android.
+
+```powershell
+.\test.ps1            # Windows, interfaz web y compilación de Android
+.\test.ps1 -Device    # también en el emulador abierto o el dispositivo conectado
+.\test.ps1 -Jellyfin  # también las apps enteras de Windows y Android con Jellyfin
+.\test.ps1 -Only web  # una parte: windows, web, android, device o jellyfin
+```
+
+- **Windows** (`tests/Umbra.Core.Tests`, xUnit): Xtream, M3U, guía XMLTV, descargas, idiomas de audio y subtítulos, el inglés de cada texto de la app.
+- **Interfaz web** (`tests/web`, Node 22 + jsdom): la interfaz de Android / Fire TV arranca y cabe en todas las pantallas (TV, tablet, móvil, notch, barra de navegación, teclado en pantalla); sintaxis ES2017 para las teles antiguas; el inglés de cada texto, también en Samsung TV.
+- **Android**: compilación de depuración y lint (por ejemplo, llamadas que no existen en Android 5.1).
+- **Dispositivo** (`tests/android/device-layout.mjs`): la APK de depuración en el emulador con tamaños de móvil, tablet y TV; capturas en `tests/android/out`.
+- **Jellyfin** (`tests/jellyfin`, `tests/windows/jellyfin.ps1`, `tests/android/jellyfin.mjs`): inicia sesión, carga la biblioteca, abre una película y una serie, muestra los pósters y reproduce unos segundos de una película, en la app de Windows y en la de Android. Usa `tests/jellyfin/fake-server.mjs`, un pequeño servidor que responde como Jellyfin (también en GitHub). Para usar tu propio servidor, define `JELLYFIN_URL`, `JELLYFIN_USER` y `JELLYFIN_PASSWORD` y ejecuta `.\test.ps1 -Jellyfin`: las pruebas solo leen, no marcan nada como visto, no descargan nada y borran la cuenta del emulador al acabar.
+- `tests/fixtures/shared-cases.json`: casos que Windows y Android deben responder igual.
 
 ## Autoprueba
 

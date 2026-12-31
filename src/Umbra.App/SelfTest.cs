@@ -16,9 +16,14 @@ namespace Umbra.App;
 ///   --selftest-play &lt;video-file&gt; [WIDTHxHEIGHT]   (only opens the player on the file and leaves it open)
 /// It logs in without saving the account (saved accounts are not even loaded), walks every screen at the given
 /// window size, plays the first channel and movie, and writes screenshots plus report.txt to outDir, then exits.
+/// An argument «env:NAME» is read from that environment variable (a password kept out of the command line).
+/// UMBRA_SELFTEST_DOWNLOADS=0 leaves the downloads out (a real server: they would copy whole movies).
 /// </summary>
 static class SelfTest
 {
+    static string Arg(string value) =>
+        value.StartsWith("env:", StringComparison.Ordinal) ? Environment.GetEnvironmentVariable(value[4..]) ?? "" : value;
+
     /// <summary>Window size for the test: a trailing «1920x1080» argument, 1600×900 by default.</summary>
     public static (double Width, double Height) SizeFrom(string[] args)
     {
@@ -47,7 +52,7 @@ static class SelfTest
         }
         if (args.Length >= 5 && args[0] == "--selftest-jellyfin")
         {
-            var account = new Account { Type = AccountType.Jellyfin, Server = XtreamSource.NormalizeServer(args[1]), Username = args[2], Password = args[3], Name = "Prueba Jellyfin" };
+            var account = new Account { Type = AccountType.Jellyfin, Server = XtreamSource.NormalizeServer(Arg(args[1])), Username = Arg(args[2]), Password = Arg(args[3]), Name = "Prueba Jellyfin" };
             _ = RunAsync(window, account, args[4]);
             return true;
         }
@@ -414,7 +419,8 @@ static class SelfTest
             }
 
             // Downloads: only with an isolated data folder (UMBRA_HOME), so the user's own list is never touched.
-            if (Environment.GetEnvironmentVariable("UMBRA_HOME") is { Length: > 0 } && lib.Movies.Count > 0)
+            if (Environment.GetEnvironmentVariable("UMBRA_HOME") is { Length: > 0 }
+                && Environment.GetEnvironmentVariable("UMBRA_SELFTEST_DOWNLOADS") != "0" && lib.Movies.Count > 0)
             {
                 var downloads = DownloadManager.I;
                 downloads.Folder = Path.Combine(outDir, "descargas");

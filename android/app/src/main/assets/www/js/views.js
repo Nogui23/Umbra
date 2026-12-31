@@ -230,7 +230,7 @@
             return h('div.login-card.scroll-y', { 'data-pad': '80' },
                 h('div.brand', { text: 'Umbra' }),
                 h('h1', { text: T(a ? 'Editar cuenta' : 'Añade tu contenido') }),
-                h('div.note', { text: T('Pulsa OK sobre un campo para escribir. Tus datos se guardan solo en este dispositivo.') }),
+                h('div.note', { text: ui.phone ? T('Tus datos se guardan solo en este dispositivo.') : T('Pulsa OK sobre un campo para escribir. Tus datos se guardan solo en este dispositivo.') }),
                 tabs, body,
                 h('div.error-box', { style: 'display:none' }),
                 h('div.actions',
@@ -698,7 +698,7 @@
             shelves.appendChild(h('div.shelf',
                 h('div.shelf-head', h('h2', { text: T('Seguir viendo') }), clear),
                 row,
-                h('div.shelf-hint', { text: T('Mantén pulsado OK para quitar una película o serie.') })));
+                h('div.shelf-hint', { text: ui.phone ? T('Mantén pulsada una película o serie para quitarla.') : T('Mantén pulsado OK para quitar una película o serie.') })));
         }
 
         function channels(title, items) {

@@ -11,6 +11,24 @@ El número está en [Directory.Build.props](Directory.Build.props) y aparece en 
 
 _Nada todavía._
 
+## [1.4.0] - 2026-12-31
+
+### Nuevo
+
+- **Diseño propio para móviles Android**: en un móvil, en horizontal, la interfaz deja de ser la de la tele en pequeño. Los textos se leen sin acercarse y los botones tienen tamaño para el dedo. El menú pasa a iconos con el nombre debajo, y las pantallas aprovechan todo el ancho. Fire TV, Android TV y las tablets siguen igual.
+- **Reproductor para móviles**: pausa, saltos y anterior o siguiente van grandes en el centro de la pantalla, y las demás opciones, en una fila abajo.
+- **Inicio de sesión sin arrastrar en el móvil**: los campos van en dos columnas y «Conectar» está arriba, donde el teclado no lo tapa.
+
+### Cambiado
+
+- **Icono nuevo**: el gato sustituye a la luna en Windows, Android, Fire TV y Samsung. En Android 8 o posterior el icono toma la forma que use tu móvil.
+
+### Corregido
+
+- **Android: la pausa con el dedo**: tocar justo el dibujo del botón de pausa pausaba y reanudaba a la vez.
+- **Android: cámara frontal y barras del sistema**: la interfaz ya no queda debajo de la cámara ni de una barra de navegación que no se oculta.
+- **Fire OS 5 (Android 5.1)**: los avisos de las descargas y de las actualizaciones usaban una función que ese sistema no tiene y podían cerrar la app.
+
 ## [1.3.1] - 2026-12-15
 
 ### Cambiado

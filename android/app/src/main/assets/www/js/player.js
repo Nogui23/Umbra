@@ -253,6 +253,11 @@
         this.playBtn = h('div.p-btn.f.p-play', { tabIndex: -1, onclick: function () { self.togglePause(); } }, this.playIcon);
         this.forwardBtn = btn('forward', '+30 s', function () { self.seekBy(30000); });
         this.nextBtn = btn('next', T('Siguiente'), function () { self.step(1); });
+        // Names for css/phone.css, which puts these big in the middle of the screen.
+        this.prevBtn.classList.add('p-prev');
+        this.rewindBtn.classList.add('p-rewind');
+        this.forwardBtn.classList.add('p-forward');
+        this.nextBtn.classList.add('p-next');
         this.audioBtn = btn('audio', T('Audio'), function () { self.chooseTrack('AUDIO'); });
         this.subsBtn = btn('subs', T('Subtítulos'), function () { self.chooseTrack('TEXT'); });
         this.aspectBtn = btn('aspect', T('Imagen'), function () { self.cycleAspect(); });
@@ -309,6 +314,7 @@
                 if (t === self.channelPanel || t === self.seekEl || t.classList.contains('p-btn') || t.classList.contains('btn')) return;
                 t = t.parentNode;
             }
+            if (!t) return;   // the drawing of the pause button, already changed by its own click
             if (self.channelsOpen) { self.setChannels(false); return; }
             self.togglePause();
         });

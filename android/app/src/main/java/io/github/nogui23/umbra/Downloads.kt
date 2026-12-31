@@ -654,7 +654,7 @@ object Notify {
             .setContentTitle(Text.t(if (ok) "Descarga terminada" else "Descarga fallida"))
             .setContentText(item.json.optString("title")).setAutoCancel(true).build()
         try {
-            context.getSystemService(NotificationManager::class.java).notify(item.id.hashCode(), n)
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(item.id.hashCode(), n)
         } catch (_: SecurityException) { }
     }
 }
@@ -694,7 +694,7 @@ class DownloadService : Service() {
         fun refresh(context: Context) {
             if (!running) return
             try {
-                context.getSystemService(NotificationManager::class.java).notify(Notify.PROGRESS_ID, Notify.progress(context))
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(Notify.PROGRESS_ID, Notify.progress(context))
             } catch (_: SecurityException) { }
         }
     }

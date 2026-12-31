@@ -1,0 +1,14 @@
+{
+  "name": "umbra-web-tests",
+  "private": true,
+  "description": "Tests of the web interface of Umbra for Android / Fire TV (android/app/src/main/assets/www) and Samsung TV (tizen).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "jsdom": "^25.0.1"
+  }
+}
